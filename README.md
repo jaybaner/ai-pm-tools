@@ -6,6 +6,8 @@ Small, sharp tools for people who ship AI products. One command each. They run o
 
 **Your spec gets a grade, a roast, credit for what it does well, and a fix for every problem.**
 
+**[Try it in your browser](https://jaybaner.github.io/ai-pm-tools/prd-roast/)**. Nothing to install, and your spec stays on your computer. Or run it yourself:
+
 ```
 uvx --from git+https://github.com/jaybaner/ai-pm-tools prd-roast my-spec.md --card roast.png
 ```
