@@ -1,0 +1,36 @@
+# SmartInbox: suggested replies
+
+Owner: Sam Lee. Target: 14 April.
+
+## Problem
+
+Support agents at small online shops answer the same five questions all day. In our made-up sample, 60% of tickets are about delivery or returns, and each one takes 4 minutes.
+
+## Who it is for
+
+Dana answers 80 tickets a day on her own. She wants to finish by 5pm without copying and pasting.
+
+## Goal
+
+Cut the median reply time from 4 minutes to 2 minutes for delivery and returns tickets within 6 weeks of launch.
+
+## What we will build
+
+- A suggested reply under each delivery or returns ticket
+- Dana edits it and presses send. Nothing is sent without her.
+- A thumbs down that removes the suggestion and records why
+
+## Non-goals
+
+- Sending replies automatically
+- Any other ticket type
+- Slack or Teams
+
+## When the AI is wrong
+
+We test on 200 past tickets before launch. Launch needs 90% accuracy, judged by two agents. If the model is unsure, no suggestion is shown.
+
+## Risks
+
+- Agents trust it too much and send wrong answers. We check 20 sent replies a week.
+- Shop policies change and the replies go stale. Each suggestion shows the policy it used.
