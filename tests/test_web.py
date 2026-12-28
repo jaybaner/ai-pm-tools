@@ -14,6 +14,7 @@ import prd_roast as pr  # noqa: E402
 PAGE = (ROOT / "docs/prd-roast/index.html").read_text(encoding="utf-8")
 SPECS = [p.read_text(encoding="utf-8") for p in sorted((ROOT / "examples/prd-roast").glob("*.md"))] + [
     (ROOT / "README.md").read_text(encoding="utf-8"),
+    "We add an AI chatbot. Fallback: a person.", "We add an AI chatbot", "## Risks\nBad AI replies.",
     "hello", "Goal: grow\nOwner: Sam\n???", "```\nsynergy synergy\n```\nTBD TODO",
     "Leverage AI-powered synergy to delight. TBD. Fast, easy, simple.",
     "# MVP plan\n" + "- item one should probably work\n" * 30,

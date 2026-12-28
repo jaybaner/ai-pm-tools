@@ -44,6 +44,16 @@ class Review(unittest.TestCase):
         self.assertNotIn("ai", ids("We add a chair. It is plain."))
         self.assertNotIn("ai", ids("We add an AI chatbot. Fallback: a person."))
 
+    def test_roast_does_not_contradict_the_passes(self):
+        def roast(text, id):
+            return next(b["roast"] for b in pr.review(text)["burns"] if b["id"] == id)
+        # risks are listed but the AI has no fallback: say so, and never claim the risk was ignored
+        self.assertIn("lists risks, but", roast(BEFORE, "ai"))
+        self.assertNotIn("lists risks", roast("We add an AI chatbot", "ai"))
+        # the AI has a fallback but there is no risks section: do not claim nothing was considered
+        self.assertIn("plans for the AI being wrong", roast("We add an AI chatbot. Fallback: a person.", "risks"))
+        self.assertIn("No risks listed", roast("We add a chair.", "risks"))
+
     def test_owner_and_date(self):
         self.assertFalse({"owner", "date"} & ids("Owner: Sam. Target: Q3"))
 
