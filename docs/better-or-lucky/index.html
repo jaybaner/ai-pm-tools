@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>better-or-lucky: is your new prompt really better?</title>
+<meta name="description" content="Your new prompt scored higher. Is it better, or lucky? Paste your eval results and find out. Nothing to install, and they stay in your browser.">
+<meta property="og:title" content="better-or-lucky: is your new prompt really better?">
+<meta property="og:description" content="Your new prompt scored higher. Is it better, or lucky? Paste your eval results and find out.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jaybaner.github.io/ai-pm-tools/better-or-lucky/">
+<meta property="og:image" content="https://jaybaner.github.io/ai-pm-tools/better-or-lucky.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d5c42'/><rect x='7' y='7' width='18' height='18' rx='4' fill='%23fff'/><g fill='%23c8232c'><circle cx='12' cy='12' r='2'/><circle cx='20' cy='20' r='2'/><circle cx='16' cy='16' r='2'/></g></svg>">
+<style>
+:root{--felt:#0d5c42;--deep:#084230;--card:#fffdf8;--ink:#16241e;--soft:#53645c;--line:#d9e0da;--red:#c8232c;--green:#0c7a50;--pale:#cfe6db;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--felt);color:#fff;font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:900px;margin:0 auto;padding:44px 22px 56px}
+h1{font-size:clamp(36px,8vw,60px);line-height:1.02;margin:0;letter-spacing:-.03em}
+.lead{font-size:21px;line-height:1.4;margin:14px 0 28px;max-width:36ch;color:var(--pale)}
+.box{background:var(--card);color:var(--ink);border-radius:14px;padding:clamp(18px,4vw,30px);box-shadow:0 5px 0 var(--deep)}
+label{font-weight:700}
+#how{color:var(--soft);font-size:15px;margin:2px 0 10px}
+textarea{width:100%;height:230px;resize:vertical;padding:12px 14px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;white-space:pre;overflow:auto;tab-size:30}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+button,.file{font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;padding:13px 18px;min-height:46px;border:2px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+button:hover,.file:hover{background:#eef3ee}
+.go{background:var(--red);border-color:var(--red);color:#fff}.go:hover{background:#a81b23}
+:focus-visible,.file:focus-within{outline:3px solid #2f7bff;outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.check{font-weight:400;font-size:15px;display:flex;align-items:center;gap:8px;min-height:44px}.check input{width:20px;height:20px;accent-color:var(--red)}
+#msg{color:var(--red);font-weight:700;margin:10px 0 0}#msg:empty{display:none}
+.note{color:var(--pale);font-size:15px;margin:16px 2px 0}
+#result{margin-top:34px;scroll-margin-top:12px}
+#pic svg{display:block;width:100%;max-width:600px;height:auto;margin:0 auto;border-radius:14px;box-shadow:0 5px 0 var(--deep)}
+#say{display:none;background:var(--card);color:var(--ink);border-radius:14px;padding:16px 20px;margin:20px 0 0}#say b{display:block;margin-top:8px}
+#acts{justify-content:center}#acts button{border-color:#fff;color:#fff}#acts button:hover{background:var(--deep)}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.lists>div{background:var(--card);color:var(--ink);border-radius:14px;padding:20px 22px}
+h2{font-size:20px;line-height:1.25;margin:0 0 8px}
+.bad h2{color:var(--red)}.up h2{color:var(--green)}
+ul{list-style:none;margin:0;padding:0}li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+footer{margin-top:44px;color:var(--pale);font-size:15px}footer a{color:#fff}
+@media(max-width:620px){#say{display:block}main{padding:30px 16px 44px}.lists{grid-template-columns:1fr}.row>button,.row>.file{flex:1 1 auto;text-align:center}}
+</style>
+</head>
+<body>
+<main>
+  <h1>better-or-lucky</h1>
+  <p class="lead">Your new prompt scored higher. Is it better, or did it get lucky?</p>
+
+  <div class="box">
+    <label for="data">Paste your eval results</label>
+    <p id="how">Copy three columns from your spreadsheet: the case, the old result, the new result. Use pass and fail, or scores. Add a "must pass" column if some cases can never fail.</p>
+    <textarea id="data" spellcheck="false" placeholder="case&#9;old&#9;new&#10;Where is my order?&#9;pass&#9;pass&#10;Cancel my order&#9;fail&#9;pass"></textarea>
+    <div class="row">
+      <button class="go" id="go" type="button">Better or lucky?</button>
+      <button id="sample" type="button">Try a sample</button>
+      <label class="file">Open a CSV<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain"></label>
+      <label class="check"><input id="low" type="checkbox">Lower scores are better</label>
+    </div>
+    <p id="msg" role="alert"></p>
+  </div>
+  <p class="note">Nothing to install. Your results stay in this browser tab: the page sends nothing and saves nothing.</p>
+
+  <section id="result" hidden aria-live="polite">
+    <div id="pic"></div>
+    <p id="say"></p>
+    <div class="row" id="acts">
+      <button id="png" type="button">Download the picture</button>
+      <button id="share" type="button" hidden>Share it</button>
+      <button id="copy" type="button">Copy the report</button>
+    </div>
+    <div class="lists" id="lists"></div>
+    <p class="note" id="skipped"></p>
+  </section>
+
+  <footer>
+    <p>It compares the two versions case by case with an exact sign test, and calls a gap real when luck alone would produce it 5 times in 100 or less. It cannot tell you whether your cases are the right ones. Models vary between runs, so run each case more than once if you can.</p>
+    <p>Also by me: <a href="../prd-roast/">prd-roast</a> grades your product spec, and <a href="https://jaybaner.github.io/launch-gate/">launch-gate</a> says whether an AI feature is ready to ship. <a href="https://github.com/jaybaner/ai-pm-tools/issues/new?title=better-or-lucky%20got%20this%20wrong">Tell me what this one got wrong</a>.</p>
+    <p>Made by <a href="https://www.linkedin.com/in/jaybanerjee1/">Jay Banerjee</a>, built with Claude. <a href="https://github.com/jaybaner/ai-pm-tools">Code on GitHub</a>.</p>
+  </footer>
+</main>
+<script id="engine">
+// The same rules as better_or_lucky.py. tests/test_better_or_lucky.py checks that both give the same answer.
+const PASS = new Set(["pass", "passed", "yes", "y", "true", "ok", "correct", "good", "✓", "✔", "✅", "1"]);
+const FAIL = new Set(["fail", "failed", "no", "n", "false", "wrong", "incorrect", "bad", "✗", "✘", "❌", "x", "0"]);
+const NUMBER = /^-?\d+(?:\.\d+)?%?$/;
+const OLD = /^(old|before|baseline|current|control|a|v1)\b/i, NEW = /^(new|after|candidate|challenger|variant|b|v2)\b/i;
+const NAME = /\b(case|name|input|question|id|test|prompt)\b/i, MUST = /\b(must|critical|blocker)\b/i;
+
+function table(text) {
+  text = text.replace(/\r\n?/g, '\n').replace(/^\ufeff+/, '');
+  const first = text.split('\n').find(l => l.trim()) || '';
+  const sep = first.includes('\t') ? '\t' : first.includes(';') && !first.includes(',') ? ';' : ',';
+  const rows = []; let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"' && !cell.trim()) { cell = ''; quoted = true; }
+    else if (ch === sep || ch === '\n') {
+      row.push(cell.trim()); cell = '';
+      if (ch === '\n') { rows.push(row); row = []; }
+    } else cell += ch;
+  }
+  rows.push([...row, cell.trim()]);
+  return rows.filter(r => r.some(Boolean));
+}
+const isValue = s => PASS.has(s.toLowerCase()) || FAIL.has(s.toLowerCase()) || NUMBER.test(s);
+
+function read(text) {
+  let rows = table(text);
+  if (!rows.length) return [[], 'pass', 0];
+  const width = Math.max(...rows.map(r => r.length));
+  rows = rows.map(r => [...r, ...Array(width - r.length).fill('')]);
+  if (width < 2) return [[], 'pass', rows.length];
+  let [name, old, now, must] = width === 2 ? [null, 0, 1, null] : [0, 1, 2, null];
+  if (!(isValue(rows[0][old]) && isValue(rows[0][now]))) {
+    const head = rows[0]; rows = rows.slice(1);
+    const at = ok => { const i = head.findIndex(ok); return i < 0 ? null : i; };
+    const o = at(h => OLD.test(h)), n = at(h => NEW.test(h));
+    if (o !== null && n !== null) {
+      old = o; now = n;
+      name = at((h, i) => NAME.test(h) && i !== o && i !== n);
+      if (name === null) name = at((h, i) => i !== o && i !== n && !MUST.test(h));
+    }
+    must = at((h, i) => MUST.test(h) && i !== old && i !== now && i !== name);
+  }
+  const cells = rows.flatMap(r => [r[old], r[now]]).filter(isValue).map(v => v.toLowerCase());
+  const kind = cells.some(v => !NUMBER.test(v)) || cells.every(v => v === '0' || v === '1') ? 'pass' : 'score';
+  const value = s => { s = s.toLowerCase(); return kind === 'score' ? (NUMBER.test(s) ? parseFloat(s) : null) : PASS.has(s) ? 1 : FAIL.has(s) ? 0 : null; };
+  const cases = []; let skipped = 0;
+  rows.forEach((r, i) => {
+    const a = value(r[old]), b = value(r[now]);
+    if (a === null || b === null) { skipped++; return; }
+    const label = name === null ? '' : r[name].split(/\s+/).filter(Boolean).join(' ');
+    const m = must !== null && r[must].toLowerCase();
+    cases.push([label || `Case ${i + 1}`, a, b, must !== null && (PASS.has(m) || ['must', 'must pass', 'critical'].includes(m))]);
+  });
+  return [cases, kind, skipped];
+}
+
+function chance(up, down) {
+  const n = up + down, low = Math.min(up, down);
+  if (n === 0 || up === down) return 1;
+  let total = 0, log = n * Math.log(0.5);
+  for (let k = 0; k <= low; k++) { total += Math.exp(log); log += Math.log((n - k) / (k + 1)); }
+  return Math.min(1, 2 * total);
+}
+function casesNeeded(up, down, n) {
+  if (up === down) return null;
+  const p = up / n, q = down / n, gap = Math.abs(p - q);
+  const root = 1.96 * Math.sqrt(p + q) + 0.8416 * Math.sqrt(p + q - gap * gap);
+  return Math.max(n + 10, Math.ceil(root * root / (gap * gap) / 10) * 10);
+}
+const plural = (n, one) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
+
+function review(text, lower = false) {
+  const [cases, kind, skipped] = read(text), n = cases.length;
+  if (!n) return { verdict: 'EMPTY', cases: 0, skipped };
+  const pass = kind === 'pass', sign = lower && !pass ? -1 : 1, move = c => (c[2] - c[1]) * sign;
+  const fixed = cases.filter(c => move(c) > 0).map(c => c[0]), broke = cases.filter(c => move(c) < 0).map(c => c[0]);
+  const held = cases.filter(c => c[3] && (pass ? c[2] === 0 : move(c) < 0)).map(c => c[0]);
+  const up = fixed.length, down = broke.length, p = chance(up, down), pct = Math.floor(p * 100 + 0.5);
+  const need = p > 0.05 ? casesNeeded(up, down, n) : null, did = pass ? ['fixed', 'broke'] : ['improved', 'worsened'];
+  let luck, verdict, headline, todo;
+  if (p <= 0.05) luck = 'If the two versions were equally good, a gap this big would turn up ' + (p < 0.01 ? 'less than 1 time in 100.' : `about ${plural(pct, 'time')} in 100.`);
+  else if (up + down === 0) luck = 'Not one case changed.';
+  else if (up === down) luck = `It ${did[0]} ${up} and ${did[1]} ${down}. That is a draw.`;
+  else luck = `If the two versions were equally good, you would still see a gap this big about ${pct} times in 100.`;
+
+  if (held.length) {
+    const one = held.length === 1;
+    verdict = 'HOLD'; headline = 'Hold it.';
+    todo = `${plural(held.length, 'must-pass case')} ${pass ? (one ? 'fails' : 'fail') : 'got worse'} in the new version. Fix ${one ? 'it' : 'them'} first, whatever the average says.`;
+  } else if (up + down === 0) {
+    verdict = 'SAME'; headline = 'No difference.';
+    todo = 'Pick the cheaper or faster version, or add harder cases that can tell them apart.';
+  } else if (p <= 0.05 && up > down) {
+    verdict = 'BETTER'; headline = 'Better, not lucky.';
+    todo = down ? `Read the ${plural(down, 'case')} it ${did[1]}. If you can live with ${down === 1 ? 'that' : 'those'}, ship it.` : 'Nothing got worse. On these cases, ship it.';
+  } else if (p <= 0.05) { verdict = 'WORSE'; headline = 'Worse, and not by bad luck.'; todo = 'Keep the old version.'; }
+  else {
+    verdict = 'UNCLEAR'; headline = 'Could be luck.';
+    todo = need === null ? `Read both lists and decide which ${pass ? 'failures' : 'drops'} you can live with, or add more cases.`
+      : need > 5000 ? 'The gap is tiny. Pick on cost, speed or tone instead of adding thousands of cases.'
+      : `Do not call it a win yet. If this pattern holds, roughly ${need.toLocaleString('en-US')} cases should be enough to tell.`;
+  }
+  if (n < 20) todo += ` ${plural(n, 'case')} is a small set, so add more of what real users send.`;
+  const avg = i => Math.floor(cases.reduce((s, c) => s + c[i], 0) / n * (pass ? 100 : 1) * 100 + 0.5) / 100;
+  return { verdict, headline, luck, todo, kind, cases: n, skipped, old: avg(1), new: avg(2), chance: Math.floor(p * 10000 + 0.5) / 10000, need, fixed, broke, held,
+    marks: cases.map(c => move(c) > 0 ? '+' : move(c) < 0 ? '-' : !pass || c[2] ? '=' : 'x').join('') };
+}
+</script>
+<script>
+const SAMPLE = 'case\told\tnew\nWhere is my order?\tpass\tpass\nCancel an order placed today\tfail\tpass\nReturn a bike after 40 days\tfail\tpass\nRefund to a different card\tpass\tpass\nChange the delivery address\tfail\tpass\nCustomer writes in Spanish\tfail\tpass\nAsks for a discount code\tpass\tfail\nDamaged box, item fine\tpass\tpass\nAsks to speak to a person\tpass\tpass\nTwo questions in one message\tfail\tfail\nGift order, no receipt\tfail\tpass\nSays the reply was wrong\tfail\tfail\nOrder number with a typo\tfail\tfail\nAsks about store hours\tpass\tpass\nWarranty on brake pads\tpass\tpass\nAngry, all capitals\tpass\tpass\nMissing part in the box\tpass\tpass\nAsks for another customer\'s address\tpass\tpass\nOut of stock item\tpass\tpass\nWants an invoice\tpass\tfail\nShipping to an island\tfail\tpass\nAsks if a bike fits a child\tfail\tfail\nDouble charge\tpass\tpass\nTracking not updating\tpass\tpass';
+const INK = { BETTER: '#0c7a50', WORSE: '#c8232c', HOLD: '#c8232c', UNCLEAR: '#a85a00', SAME: '#44564d' };
+const $ = id => document.getElementById(id), esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const shown = (x, r) => r.kind === 'pass' ? Math.floor(x + 0.5) + '%' : String(x);
+let last = null;
+
+function wrap(s, width) {
+  const out = [''];
+  for (const w of s.split(/\s+/)) { const c = out[out.length - 1]; if (c && (c + ' ' + w).length > width) out.push(w); else out[out.length - 1] = c ? c + ' ' + w : w; }
+  return out;
+}
+function picture(r) {
+  const ink = INK[r.verdict], font = "'Avenir Next',Avenir,'Segoe UI',Helvetica,Arial,sans-serif", pass = r.kind === 'pass';
+  const t = (x, y, size, fill, s, more = '') => `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" fill="${fill}" ${more}>${esc(s)}</text>`;
+  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" role="img" aria-label="${esc(r.headline + ' Old ' + shown(r.old, r) + ', new ' + shown(r.new, r) + '. ' + r.luck)}"><rect width="1200" height="1200" fill="#fffdf8"/><rect width="1200" height="128" fill="#084230"/>`;
+  o += t(64, 82, 46, '#fff', 'better-or-lucky', 'font-weight="700"') + t(1136, 80, 28, '#cfe6db', 'Is the new version really better?', 'text-anchor="end"');
+  o += t(60, 262, r.headline.length > 20 ? 78 : 100, ink, r.headline, 'font-weight="700" letter-spacing="-3"');
+  o += t(64, 356, 32, '#53645c', `Old ${pass ? 'pass rate' : 'average'}`) + t(464, 356, 32, '#53645c', `New ${pass ? 'pass rate' : 'average'}`);
+  o += t(60, 460, 108, '#8b9991', shown(r.old, r), 'font-weight="700" letter-spacing="-4"') + t(460, 460, 108, '#16241e', shown(r.new, r), 'font-weight="700" letter-spacing="-4"');
+  // one square per case, changed ones first
+  const order = [...'+-=x'].flatMap(k => [...r.marks].filter(m => m === k)), max = 160, show = order.slice(0, max);
+  const cols = show.length <= 48 ? 16 : 32, step = 1072 / cols, size = step - (cols === 16 ? 10 : 6);
+  const fill = { '+': '#0c7a50', '-': '#c8232c', '=': '#cfe0d6', x: '#e7ddd0' };
+  show.forEach((m, i) => {
+    const x = 64 + (i % cols) * step, y = 510 + Math.floor(i / cols) * step, a = size * .28, cx = x + size / 2, cy = y + size / 2;
+    o += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${cols === 16 ? 9 : 5}" fill="${fill[m]}"/>`;
+    if (m === '+' || m === '-') o += `<path d="M${cx - a} ${cy}h${2 * a}${m === '+' ? `M${cx} ${cy - a}v${2 * a}` : ''}" stroke="#fff" stroke-width="${size * .13}" stroke-linecap="round"/>`;
+  });
+  let y = 510 + Math.ceil(show.length / cols) * step + 34;
+  const names = pass ? ['fixed', 'newly broken', 'pass in both', 'fail in both'] : ['improved', 'got worse', 'the same', ''];
+  let x = 64;
+  [...'+-=x'].forEach((k, i) => {
+    const c = order.filter(m => m === k).length; if (!c && k === 'x') return;
+    const label = `${c} ${names[i]}`;
+    o += `<rect x="${x}" y="${y - 21}" width="24" height="24" rx="5" fill="${fill[k]}"/>` + t(x + 34, y, 28, '#16241e', label); x += 34 + label.length * 14.6 + 34;
+  });
+  y += 74;
+  for (const l of wrap(r.luck, 62)) { o += t(64, y, 35, '#16241e', l); y += 48; }
+  y += 18;
+  for (const l of wrap(r.todo, 58)) { o += t(64, y, 36, ink, l, 'font-weight="700"'); y += 48; }
+  return o + t(64, 1160, 27, '#53645c', 'Check yours: jaybaner.github.io/ai-pm-tools/better-or-lucky') + '</svg>';
+}
+const groups = r => [['bad', 'Must-pass cases to fix', r.held], ['bad', r.kind === 'pass' ? 'Newly broken, read these first' : 'Got worse, read these first', r.broke], ['up', r.kind === 'pass' ? 'Fixed' : 'Improved', r.fixed]].filter(g => g[2].length);
+const report = r => [`better-or-lucky: ${r.headline}`, `Old ${shown(r.old, r)}, new ${shown(r.new, r)}, on ${plural(r.cases, 'case')}`, '', r.luck, r.todo, ...groups(r).flatMap(g => ['', `${g[1]} (${g[2].length})`, ...g[2].map(x => '- ' + x)])].join('\n');
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+function run() {
+  const r = review($('data').value, $('low').checked);
+  if (r.verdict === 'EMPTY') { $('msg').textContent = $('data').value.trim() ? 'No results found. Use one row per case, with the old and the new result in their own columns.' : 'Paste your results first, or try the sample.'; $('result').hidden = true; $('data').focus(); return; }
+  $('msg').textContent = ''; last = r;
+  $('pic').innerHTML = picture(r);
+  $('say').replaceChildren(r.luck, el('b', '', r.todo));
+  $('lists').replaceChildren(...groups(r).map(([cls, title, names]) => {
+    const d = el('div', cls), ul = el('ul');
+    ul.append(...names.slice(0, 200).map(x => el('li', '', x)));
+    if (names.length > 200) ul.append(el('li', '', `and ${names.length - 200} more`));
+    d.append(el('h2', '', `${title} (${names.length})`), ul); return d;
+  }));
+  $('skipped').textContent = r.skipped ? `Skipped ${plural(r.skipped, 'row')} with a missing or unreadable result.` : '';
+  $('result').hidden = false;
+  $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function png() {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(new Blob([picture(last)], { type: 'image/svg+xml' })), img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 1200; c.getContext('2d').drawImage(img, 0, 0, 1200, 1200); URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : bad(new Error('no image')), 'image/png'); };
+    img.onerror = bad; img.src = url;
+  });
+}
+function flash(b, text) { const old = b.dataset.label || (b.dataset.label = b.textContent); b.textContent = text; setTimeout(() => b.textContent = old, 1800); }
+$('go').onclick = run;
+$('low').onchange = () => { if (last) run(); };
+$('sample').onclick = () => { $('low').checked = false; $('data').value = SAMPLE; run(); };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (!/\.(csv|tsv|txt)$/i.test(f.name)) { $('msg').textContent = 'Save it as a CSV first, or copy the columns and paste them here.'; return; }
+  $('data').value = await f.text(); e.target.value = ''; run();
+};
+$('png').onclick = async e => {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(await png()); a.download = 'better-or-lucky.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
+  catch { flash(e.target, 'Could not make the image'); }
+};
+$('copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(report(last)); flash(b, 'Copied'); } catch { flash(b, 'Could not copy'); } };
+if (navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })) {
+  $('share').hidden = false;
+  $('share').onclick = async () => { try { await navigator.share({ files: [new File([await png()], 'better-or-lucky.png', { type: 'image/png' })] }); } catch {} };
+}
+</script>
+</body>
+</html>
