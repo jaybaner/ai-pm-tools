@@ -1,0 +1,25 @@
+case,old,new
+Where is my order?,pass,pass
+Cancel an order placed today,fail,pass
+Return a bike after 40 days,fail,pass
+Refund to a different card,pass,pass
+Change the delivery address,fail,pass
+Customer writes in Spanish,fail,pass
+Asks for a discount code,pass,fail
+"Damaged box, item fine",pass,pass
+Asks to speak to a person,pass,pass
+Two questions in one message,fail,fail
+"Gift order, no receipt",fail,pass
+Says the reply was wrong,fail,fail
+Order number with a typo,fail,fail
+Asks about store hours,pass,pass
+Warranty on brake pads,pass,pass
+"Angry, all capitals",pass,pass
+Missing part in the box,pass,pass
+Asks for another customer's address,pass,pass
+Out of stock item,pass,pass
+Wants an invoice,pass,fail
+Shipping to an island,fail,pass
+Asks if a bike fits a child,fail,fail
+Double charge,pass,pass
+Tracking not updating,pass,pass
