@@ -1,6 +1,12 @@
 # ai-pm-tools
 
-Small, sharp tools for people who ship AI products. One command each. They run on your machine.
+Small, sharp tools for people who ship AI products. **Try them all in your browser, with nothing to install.**
+
+| Tool | Answers | |
+| --- | --- | --- |
+| **prd-roast** | Is this spec any good? | [Try it](https://jaybaner.github.io/ai-pm-tools/prd-roast/) |
+| **better-or-lucky** | Is the new prompt really better? | [Try it](https://jaybaner.github.io/ai-pm-tools/better-or-lucky/) |
+| **launch-gate** ([own repo](https://github.com/jaybaner/launch-gate)) | Is this AI feature ready to ship? | [Try it](https://jaybaner.github.io/launch-gate/) |
 
 ## prd-roast
 
@@ -27,15 +33,38 @@ It checks for a real goal, a problem, a named user, non-goals, risks, an owner a
 
 It matches patterns, so it judges what is written down, not whether the idea is any good. It works on specs in English.
 
-## Use it from your coding agent
+## better-or-lucky
+
+**Your new prompt went from 58% to 75%. Is it better, or did it get lucky?**
+
+**[Try it in your browser](https://jaybaner.github.io/ai-pm-tools/better-or-lucky/)**. Paste three columns from your spreadsheet: the case, the old result and the new result. Your results stay on your computer. Or run it yourself:
+
+```
+uvx --from git+https://github.com/jaybaner/ai-pm-tools better-or-lucky results.csv
+```
+
+<img src="docs/better-or-lucky.png" width="520" alt="A better-or-lucky card for a made-up support bot. Old pass rate 58%, new pass rate 75%, verdict: could be luck">
+
+You get one of five answers: better, worse, could be luck, no difference, or hold. You also get the cases the new version broke, which is the list to read before you ship.
+
+- **Pass and fail, or scores.** Add `--lower-is-better` for seconds or cost.
+- **Must-pass cases.** Add a "must pass" column. If one of those fails, the answer is "hold it", whatever the average says.
+- **Not enough cases?** It estimates how many you need.
+- **In CI:** `--gate` exits with 1 if the new version is worse or a must-pass case fails.
+
+It compares the versions case by case with an exact sign test, and calls a gap real when luck alone would produce it 5 times in 100 or less. It cannot tell whether your cases are the right ones. Models vary between runs, so run each case more than once if you can.
+
+Examples: [could be luck](examples/better-or-lucky/could-be-luck.csv), and [a must-pass case that fails](examples/better-or-lucky/must-pass.csv). For confidence intervals and a fuller statistics kit, look at [abeval](https://pypi.org/project/abeval/) or [errorbars](https://pypi.org/project/errorbars/).
+
+## Use them from your coding agent
 
 ```
 npx skills add jaybaner/ai-pm-tools
 ```
 
-Then say "roast my PRD". Your agent runs the checks, drops false alarms and offers to rewrite the weakest section.
+Then say "roast my PRD" or "is the new prompt really better?".
 
-## Install
+## Install (optional)
 
 You need Python 3.9 or later. Run a tool once with [uv](https://docs.astral.sh/uv/), as above, or install it:
 
@@ -44,10 +73,6 @@ pipx install git+https://github.com/jaybaner/ai-pm-tools
 ```
 
 No tool here has dependencies, calls a model or sends your files anywhere.
-
-## Also by me
-
-[launch-gate](https://github.com/jaybaner/launch-gate) compares your spec with your code and gives a go or no-go scorecard.
 
 Got a better joke? Open a pull request. Roast documents, not people.
 

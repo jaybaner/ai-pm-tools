@@ -4,19 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-pm-tools"
-version = "0.1.1"
-description = "Small, sharp tools for people who ship AI products. One command each."
+version = "0.2.0"
+description = "Small, sharp tools for people who ship AI products. Try them in your browser."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 authors = [{ name = "Jay Banerjee" }]
-keywords = ["product-management", "prd", "ai", "agent-skills"]
+keywords = ["product-management", "prd", "ai", "evals", "agent-skills"]
 
 [project.urls]
-Homepage = "https://github.com/jaybaner/ai-pm-tools"
+Homepage = "https://jaybaner.github.io/ai-pm-tools/"
+Source = "https://github.com/jaybaner/ai-pm-tools"
 
 [project.scripts]
 prd-roast = "prd_roast:main"
+better-or-lucky = "better_or_lucky:main"
 
 [tool.setuptools]
-py-modules = ["prd_roast"]
+py-modules = ["prd_roast", "better_or_lucky"]
