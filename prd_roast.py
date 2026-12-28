@@ -16,7 +16,7 @@ import textwrap
 from html import escape
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 BUZZ = ["leverage", "seamless", "seamlessly", "delight", "delightful", "synergy", "robust", "best-in-class", "world-class",
         "cutting-edge", "revolutionary", "revolutionize", "game-changing", "game changer", "empower", "holistic", "frictionless",
@@ -93,10 +93,14 @@ def review(text):
         burn("scope", 12, None, "No non-goals. Every stakeholder has just heard \"yes\".",
              "List three things people will ask for that you are not building.")
 
-    if s.has_section(r"risks?|assumptions?|open questions|what could go wrong|dependenc"):
+    # these two checks share facts, so the roast never contradicts what it praises
+    risks = s.has_section(r"risks?|assumptions?|open questions|what could go wrong|dependenc")
+    plan = s.find(r"\bevals?\b|accuracy|hallucinat|fallback|human (?:review|hand|agent)|when it(?:'s| is) wrong|confidence") if AI.search(s.text) else None
+    if risks:
         wins.append("It admits something could go wrong.")
     else:
-        burn("risks", 9, None, "No risks listed. Congratulations on the first risk-free project in history.",
+        burn("risks", 9, None, "It plans for the AI being wrong and for nothing else going wrong. Optimistic." if plan else
+             "No risks listed. Congratulations on the first risk-free project in history.",
              "Write the two ways this most likely fails, and how you would notice.")
 
     if s.has_section(r"users?|audience|persona|customers?|who (?:is|it)"):
@@ -135,11 +139,11 @@ def review(text):
              "Give each one an owner and a date, or decide it now.")
 
     if AI.search(s.text):
-        plan = s.find(r"\bevals?\b|accuracy|hallucinat|fallback|human (?:review|hand|agent)|when it(?:'s| is) wrong|confidence")
         if plan:
             wins.append(f"It has a plan for when the AI is wrong (line {plan}).")
         else:
-            burn("ai", 12, s.find(AI), "It adds AI and never says what happens when the AI is wrong. The AI will be happy to show you.",
+            burn("ai", 12, s.find(AI), "It lists risks, but has no way to catch a bad AI answer and no backup when one gets through. The AI will not mention it." if risks else
+             "It adds AI with no way to catch a bad answer and no backup when one gets through. The AI will not mention it.",
                  "Say how you will test it, how good is good enough, and what people see when it fails.")
 
     mvp = s.find(r"\bmvp\b")
