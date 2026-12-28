@@ -121,8 +121,11 @@ function review(text) {
   else burn('problem', 14, null, 'It opens with the answer and never mentions the question.', 'Start with the problem: who has it, how often, and what it costs them.');
   if (section("non-?goals?|out of scope|not doing|won't do|not in scope")) wins.push('It says what you will not build. Rare and beautiful.');
   else burn('scope', 12, null, 'No non-goals. Every stakeholder has just heard "yes".', 'List three things people will ask for that you are not building.');
-  if (section("risks?|assumptions?|open questions|what could go wrong|dependenc")) wins.push('It admits something could go wrong.');
-  else burn('risks', 9, null, 'No risks listed. Congratulations on the first risk-free project in history.', 'Write the two ways this most likely fails, and how you would notice.');
+  // these two checks share facts, so the roast never contradicts what it praises
+  const risks = section("risks?|assumptions?|open questions|what could go wrong|dependenc");
+  const plan = AI.test(all) ? find(/\bevals?\b|accuracy|hallucinat|fallback|human (?:review|hand|agent)|when it(?:'s| is) wrong|confidence/i) : null;
+  if (risks) wins.push('It admits something could go wrong.');
+  else burn('risks', 9, null, plan ? 'It plans for the AI being wrong and for nothing else going wrong. Optimistic.' : 'No risks listed. Congratulations on the first risk-free project in history.', 'Write the two ways this most likely fails, and how you would notice.');
   if (section("users?|audience|persona|customers?|who (?:is|it)")) wins.push('It names who this is for.');
   else burn('user', 9, null, 'It is for "users", a group that includes everyone and describes no one.', 'Name one specific person and what they are trying to get done.');
   if (DATE.test(all)) wins.push('It has a date.');
@@ -140,9 +143,8 @@ function review(text) {
   if (tbd.length) burn('tbd', Math.min(3 + 2 * tbd.length, 10), tbd[0][1], `${plural(tbd.length, 'TBD')}. The best parts are still in the author's head.`, 'Give each one an owner and a date, or decide it now.');
 
   if (AI.test(all)) {
-    const plan = find(/\bevals?\b|accuracy|hallucinat|fallback|human (?:review|hand|agent)|when it(?:'s| is) wrong|confidence/i);
     if (plan) wins.push(`It has a plan for when the AI is wrong (line ${plan}).`);
-    else burn('ai', 12, find(AI), 'It adds AI and never says what happens when the AI is wrong. The AI will be happy to show you.', 'Say how you will test it, how good is good enough, and what people see when it fails.');
+    else burn('ai', 12, find(AI), risks ? 'It lists risks, but has no way to catch a bad AI answer and no backup when one gets through. The AI will not mention it.' : 'It adds AI with no way to catch a bad answer and no backup when one gets through. The AI will not mention it.', 'Say how you will test it, how good is good enough, and what people see when it fails.');
   }
   const mvp = find(/\bmvp\b/i), reqs = lines.filter(l => /^\s*(?:[-*]|\d+[.)])\s+\S/.test(l)).length;
   if (mvp && reqs > 25) burn('mvp', 7, mvp, `An MVP with ${reqs} bullet points. The M appears to stand for Maximum.`, 'Keep the five that prove the idea. Move the rest to "later".');
