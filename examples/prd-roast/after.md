@@ -32,5 +32,5 @@ We test on 200 past tickets before launch. Launch needs 90% accuracy, judged by 
 
 ## Risks
 
-- Agents trust it too much and send wrong answers. We check 20 sent replies a week.
-- Shop policies change and the replies go stale. Each suggestion shows the policy it used.
+- Agents trust it too much and send wrong answers. We check 20 sent replies a week. If more than 1 is wrong, we switch suggestions off for that topic. Owner: Sam Lee.
+- Shop policies change and the replies go stale. Detection: an alert when a policy page is edited. Fallback: no suggestion until Dana confirms the new policy. Owner: Dana.
