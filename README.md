@@ -18,9 +18,9 @@ Small, sharp tools for people who ship AI products. **Try them all in your brows
 uvx --from git+https://github.com/jaybaner/ai-pm-tools prd-roast my-spec.md --card roast.png
 ```
 
-<img src="docs/prd-roast.png" width="520" alt="A prd-roast card grading a made-up spec called SmartInbox a C: what it got wrong in the grade colour, and what it got right in green">
+<img src="docs/prd-roast.png" width="520" alt="A prd-roast card grading a made-up spec called SmartInbox a D: what it got wrong in the grade colour, and what it got right in green">
 
-It checks for a real goal, a problem, a named user, non-goals, risks, an owner and a date. It also catches buzzwords, hedging, TBDs, and AI features with no plan for being wrong. The roast is about the document, never the author.
+It checks for a real goal, a problem, a named user, non-goals, risks, an owner and a date. It also catches buzzwords, hedging, TBDs, AI features with no plan for being wrong, and any risk that lacks a way to spot it, a fallback or a named owner. The roast is about the document, never the author.
 
 - [Before](examples/prd-roast/before.md): a made-up spec with some good parts and some holes
 - [After](examples/prd-roast/after.md): the same idea, rewritten to get an A

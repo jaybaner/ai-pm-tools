@@ -16,7 +16,7 @@ import textwrap
 from html import escape
 from pathlib import Path
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 BUZZ = ["leverage", "seamless", "seamlessly", "delight", "delightful", "synergy", "robust", "best-in-class", "world-class",
         "cutting-edge", "revolutionary", "revolutionize", "game-changing", "game changer", "empower", "holistic", "frictionless",
@@ -29,6 +29,117 @@ METRIC = re.compile(r"(?<![\w.])(?:[$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:%|percent
 METRIC_WORD = re.compile(r"metric|success|goal|target|measure|kpi|increase|reduce|decrease|improve|cut|grow|raise|lower|conver|retention|adoption|from .* to", re.I)
 DATE = re.compile(r"\b(20\d\d-\d\d-\d\d|q[1-4]\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b", re.I)
 AI = re.compile(r"\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|generative|agent)\b", re.I)
+
+# The mitigation check. These patterns are shared, letter for letter, with docs/prd-roast/index.html.
+RISK_HEAD = r"(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem"
+MITIGATION_HEAD = r"mitigat|contingenc|monitoring"
+OTHER_HEAD = r"^(?:the )?(?:problem|goal|user|audience|customer|non-?goal|out of scope|scope|timeline|milestone|metric|success|requirement|solution|appendix|launch|open question|dependenc|overview|background|what we|who |when |how |next step|rollout|pricing|design|assumption)"
+LABEL = r"(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action)"
+EMPTY = LABEL + r"\s*[:=]\s*(?:(?:tbd|tbc|todo|none|n/a|unknown|unassigned|nobody|\?+|-+)(?![A-Za-z])|(?=$|[|;,.]|" + LABEL + r"\s*[:=]))"
+NEGATED = r"\b(?:no|without|missing|lacks?)\s+(?:[A-Za-z-]+\s+){0,2}[A-Za-z-]+|\b(?:not|never|nobody|no one)\s+(?:yet |currently |being |be )*[A-Za-z-]+"
+SPOT = r"\b(?:monitor|dashboard|threshold|audit|early warning|metric|alert(?! fatigue)|track(?:s|ed)?\b|detection|(?:detected|measured) (?:by|with|when|via|weekly|daily)|(?:signal|trigger)\s*:|we(?:'ll| will)? (?:check|review|watch|sample|notice|test|detect|measure|track)\b|(?:check|review|sample)s? (?:\d|every|each|weekly|daily|monthly)|(?:weekly|daily|monthly) (?:check|review|report)|how we(?:'ll| will)? (?:notice|know|spot))"
+CATCH = r"\b(?:fall(?:s|ing)?[ -]?back|roll(?:s|ed|ing)?[ -]?back|revert|mitigat|contingenc|containment|kill switch|feature flag|(?:response|plan|action)\s*:|we(?:'ll| will)? (?:pause|stop|switch|disable|hide|contain|escalate)\b|(?:switch|turn)(?:s|ed)? (?:it |them |this )?(?:back|off)|pause the|by hand|manual(?:ly)? (?:review|process|reply|replies|handling|approval)|escalat|back-?up plan|if (?:it|this|that)\b[^.]*\bwe\b)"
+OWNER = r"\b(?:owner|dri|responsible|accountable|lead|assignee)(?: (?:for|of) [a-z ]{1,30})?\s*[:=]\s*\S|\b(?:owned by|assigned to)\s+\S|\b[a-z]+ (?:owns|is responsible for|is accountable for)\b|(?:^|\s)@[a-z]"
+OWNER_NAME = r"\b[Oo]wner\s+(?:is\s+)?[A-Z][a-z]"
+NEEDS = ["a way to spot it", "a fallback", "an owner"]
+BULLET = r"^\s*(?:[-*+•●▪–]|\d+[.)])\s+"
+
+
+def risk_items(lines):
+    """[(line number, text)] for each risk in the risks section, plus text that covers all of them."""
+    start = level = None
+    body = []
+    # a real heading beats an earlier line such as "Risk level: low"
+    headed = any(re.match(r"^\s*#+\s", l) and re.search(RISK_HEAD, l, re.I) for l in lines)
+    for i, l in enumerate(lines, 1):
+        h = re.match(r"^\s*(#+)\s+(.*)$", l)
+        name = re.sub(r"[*_#]", "", h.group(2) if h else l).strip()
+        plain = not h and len(name) <= 40 and not re.search(BULLET, l) and not re.search(r"[.|]", name)
+        label = re.match(r"^\s*(?:\*\*)?([^.:|*]{0,40}):(?:\*\*)?\s*(.*)$", l) if not h and not re.search(BULLET, l) else None
+        if start is None:
+            if h and re.search(RISK_HEAD, name, re.I):
+                start, level = i, len(h.group(1))
+            elif label and not headed and re.search(RISK_HEAD, label.group(1), re.I):
+                start, level = i, 0
+                body.append((i, label.group(2)))
+            elif plain and not headed and re.search(RISK_HEAD, name, re.I):
+                start, level = i, 0
+            continue
+        if h and (level == 0 or len(h.group(1)) <= level) and not re.search(MITIGATION_HEAD, name, re.I):
+            break
+        if plain and re.search(OTHER_HEAD, name, re.I) and len(name.split()) <= 6:
+            break
+        body.append((i, l))
+    shared, items = [], []
+    if any(re.match(r"^\s*#+\s", l) and not re.search(MITIGATION_HEAD, l, re.I) for _, l in body):
+        kind = "head"
+    elif any(l.strip().startswith("|") for _, l in body):
+        kind = "table"
+    elif any(re.search(BULLET, l) for _, l in body):
+        kind = "bullet"
+    else:
+        kind = "para"
+    if kind == "table":
+        cells = lambda l: [c.strip() for c in l.strip().strip("|").split("|")]
+        rows = [(i, l) for i, l in body if l.strip().startswith("|") and not re.match(r"^[\s|:-]+$", l)]
+        shared = [l for _, l in body if not l.strip().startswith("|")]
+        head = cells(rows[0][1]) if rows else []
+        renamed = []
+        for c in head:
+            low = c.lower()
+            renamed.append("owner" if re.search(r"owner|dri|who|responsible", low) else
+                           "detection" if re.search(r"detect|signal|metric|monitor|trigger|notice|spot", low) else
+                           "mitigation" if re.search(r"mitigat|fallback|contingen|contain|response|plan|action", low) else "")
+        for i, l in rows[1:]:
+            c = cells(l)
+            parts = [(renamed[k] + ": " if k < len(renamed) and renamed[k] else "") + v for k, v in enumerate(c)]
+            if c and c[0]:
+                items.append([i, c[0], "; ".join(parts)])
+        return [tuple(x) for x in items], " ".join(shared)
+    indent = min([len(l) - len(l.lstrip()) for _, l in body if re.search(BULLET, l)] or [0])
+    gap, sharing = True, False
+    for i, l in body:
+        if not l.strip():
+            gap = True
+            continue
+        mitigation_head = re.match(r"^\s*#+\s", l) and re.search(MITIGATION_HEAD, l, re.I)
+        begins = (re.match(r"^\s*#+\s", l) if kind == "head" else
+                  re.search(BULLET, l) and len(l) - len(l.lstrip()) == indent if kind == "bullet" else gap)
+        gap = False
+        if mitigation_head:
+            sharing = True
+        elif kind == "head" and begins:
+            sharing = False
+        if sharing:
+            shared.append(l)
+        elif begins:
+            clean = re.sub(r"^[\s#]+", "", re.sub(BULLET, "", l)).strip()
+            items.append([i, clean, clean])
+        elif items:
+            items[-1][2] += " " + re.sub(BULLET, "", l).strip()
+        else:
+            shared.append(l)
+    return [tuple(x) for x in items], " ".join(shared)
+
+
+def risk_gaps(lines):
+    """What each listed risk is missing: a way to spot it, a fallback, a named owner."""
+    items, shared = risk_items(lines)
+    out = []
+    for i, name, text in items:
+        t = re.sub(r"[*_]", "", text + " ; " + shared).replace("’", "'")
+        t = re.sub(NEGATED, " ", re.sub(EMPTY, " ", t, flags=re.I), flags=re.I)
+        have = [re.search(SPOT, t, re.I), re.search(CATCH, t, re.I), re.search(OWNER, t, re.I) or re.search(OWNER_NAME, t)]
+        short = re.sub(r"[*_]", "", name)
+        short = re.split(r"[.:;](?:\s|$)", short)[0].strip() or short.strip()
+        if len(short) > 60:
+            short = short[:59].rstrip() + "…"
+        out.append({"line": i, "risk": short, "missing": [n for n, h in zip(NEEDS, have) if not h]})
+    return out
+
+
+def join(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
 class Spec:
@@ -103,6 +214,18 @@ def review(text):
              "No risks listed. Congratulations on the first risk-free project in history.",
              "Write the two ways this most likely fails, and how you would notice.")
 
+    listed = risk_gaps(s.lines)
+    gaps = [g for g in listed if g["missing"]]
+    if listed and not gaps:
+        wins.append("Every risk has a way to spot it, a fallback and an owner.")
+    elif gaps:
+        n, k = len(listed), len(gaps)
+        roast = ("It lists a risk, then leaves it there." if n == 1 else f"It lists {n} risks and a full plan for none of them." if k == n else
+                 f"{k} of its {n} risks {'has' if k == 1 else 'have'} no full plan.") + " Admitting it was the easy part."
+        burn("mitigation", max(3, -(-3 * sum(len(g["missing"]) for g in gaps) // n)), gaps[0]["line"], roast,
+             "For each risk, say how you will spot it, what you fall back to and who owns it.")
+        burns[-1]["details"] = gaps
+
     if s.has_section(r"users?|audience|persona|customers?|who (?:is|it)"):
         wins.append("It names who this is for.")
     else:
@@ -171,6 +294,12 @@ VERDICT = {
 }
 
 
+def details(b, most=5):
+    """One line per risk that is missing something."""
+    d = b.get("details", [])
+    return [f'Line {g["line"]}, "{g["risk"]}": needs {join(g["missing"])}.' for g in d[:most]] + ([f"And {len(d) - most} more."] if len(d) > most else [])
+
+
 def where(b):
     return f"line {b['line']}: " if b["line"] else ""
 
@@ -180,6 +309,8 @@ def to_text(r):
     for b in r["burns"]:
         out += textwrap.wrap(where(b) + b["roast"], 84, initial_indent="  * ", subsequent_indent="    ")
         out += textwrap.wrap("Fix: " + b["fix"], 84, initial_indent="    ", subsequent_indent="    ")
+        for d in details(b):
+            out += textwrap.wrap(d, 84, initial_indent="      - ", subsequent_indent="        ")
     if r["wins"]:
         out += ["", "  In fairness:"] + [f"  + {w}" for w in r["wins"]]
     return "\n".join(out + [""])
@@ -189,7 +320,7 @@ def to_md(r):
     out = [f"# prd-roast: {r['grade']} ({r['score']}/100)", "", f"Spec graded: {r['title']}", "", f"_{r['verdict']}_", ""]
     if r["burns"]:
         out += ["| The roast | The fix |", "| --- | --- |"]
-        out += [f"| {(where(b) + b['roast']).replace('|', chr(92) + '|')} | {b['fix']} |" for b in r["burns"]]
+        out += [f"| {(where(b) + b['roast']).replace('|', chr(92) + '|')} | {'<br>'.join([b['fix']] + details(b)).replace('|', chr(92) + '|')} |" for b in r["burns"]]
     if r["wins"]:
         out += ["", "**In fairness**", ""] + [f"- {w}" for w in r["wins"]]
     return "\n".join(out + [""])
