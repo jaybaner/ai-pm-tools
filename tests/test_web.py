@@ -19,6 +19,11 @@ SPECS = [p.read_text(encoding="utf-8") for p in sorted((ROOT / "examples/prd-roa
     "Leverage AI-powered synergy to delight. TBD. Fast, easy, simple.",
     "# MVP plan\n" + "- item one should probably work\n" * 30,
     "## Problem\nSlow. Fast in 2 seconds.\n## Users\nDana\nWe will cut time from 4 min to 2 min by Q3. " + "word " * 3100,
+    "## Risks\n| Risk | Signal | Mitigation | Owner |\n|---|---|---|---|\n| Stale | edits | hide it | Sam |\n| Slow | | cache | TBD |\n",
+    "## Risks\n### Stale\nWe check daily.\n### Slow\nOwner: Sam\n### Mitigations\nRoll back.\n## Goals\n- Grow",
+    "Risks\n\n\u2022 Stale\n\u2022 Slow\n\nTimeline\n\n\u2022 May", "**Risks:** it\u2019s stale. Nobody owns it",
+    "## Risks\nOwner for all of these: Sam\n" + "- A very long risk about many things that goes on well past the sixty letters allowed\n  - Fallback: TBD\n" * 7 + "- Slow. We check daily",
+    "## What could go wrong\n\nIt breaks.\nWe pause it.\n\nIt is slow; owner Sam. No alerts.", "## Risks\n",
     "1. Context\r\nChatbot answers. Fallback: a human agent.\r\n**Non-goals**\r\nRobust, seamless.",
 ]
 

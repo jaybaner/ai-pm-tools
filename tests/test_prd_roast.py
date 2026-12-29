@@ -22,7 +22,7 @@ def ids(text):
 class Review(unittest.TestCase):
     def test_examples(self):
         before = pr.review(BEFORE)
-        self.assertEqual(before["grade"], "C")
+        self.assertEqual(before["grade"], "D")
         self.assertTrue(before["wins"] and before["burns"])
         self.assertEqual(pr.review(AFTER)["grade"], "A")
 
@@ -54,6 +54,42 @@ class Review(unittest.TestCase):
         self.assertIn("plans for the AI being wrong", roast("We add an AI chatbot. Fallback: a person.", "risks"))
         self.assertIn("No risks listed", roast("We add a chair.", "risks"))
 
+    def missing(self, text):
+        """What each risk lacks, by first letter: s = spot it, f = fallback, o = owner."""
+        short = dict(zip(pr.NEEDS, "sfo"))
+        return ["".join(short[m] for m in g["missing"]) for g in pr.risk_gaps(pr.Spec(text).lines)]
+
+    def test_each_risk_needs_a_signal_a_fallback_and_an_owner(self):
+        for want, text in {
+            "sfo": "Replies go stale.",
+            "fo": "Replies go stale. We check 20 a week.",
+            "o": "Replies go stale. We check 20 a week and roll back if needed.",
+            "": "Replies go stale. We check 20 a week and roll back if needed. Owner: Sam.",
+            "so": "Replies go stale. Fallback: a person answers. Owner: TBD",
+            "f": "Replies go stale. Alerts fire at 5%. No fallback yet. Sam owns this.",
+        }.items():
+            self.assertEqual(self.missing(f"## Risks\n\n- {text}\n"), [want], text)
+
+    def test_words_about_the_risk_are_not_a_plan(self):
+        self.assertEqual(self.missing("## Risks\n- Users switch to a rival\n- It is not monitored\n- The model fails to detect fraud\n- Nobody owns the data"), ["sfo"] * 4)
+
+    def test_risks_in_other_shapes(self):
+        table = "## Risks\n| Risk | Signal | Mitigation | Owner |\n|---|---|---|---|\n| Stale | edits | hide it | Sam |\n| Slow | | cache | TBD |\n"
+        self.assertEqual(self.missing(table), ["", "so"])
+        self.assertEqual(self.missing("## Risks\n### Stale\nWe check daily.\n### Slow\nOwner: Sam\n## Goals\n- Grow"), ["fo", "sf"])
+        self.assertEqual(self.missing("Risks\n\n\u2022 Stale\n\u2022 Slow\n\nTimeline\n\n\u2022 May"), ["sfo", "sfo"])  # pasted from Word
+        self.assertEqual(self.missing("**Risks:** it goes stale"), ["sfo"])
+        self.assertEqual(self.missing("## Risks\nOwner for all of these: Sam\n- Stale\n  - Fallback: a person\n- Slow"), ["s", "sf"])
+        self.assertEqual(self.missing("Risk level: low\n## Risks\n- Stale\n- Slow"), ["sfo", "sfo"])
+        self.assertEqual(self.missing("## Goals\n- Grow at-risk accounts"), [])
+
+    def test_mitigation_burn(self):
+        self.assertIn("mitigation", ids(BEFORE))
+        self.assertNotIn("mitigation", ids("We add a chair."))  # no risks listed is its own roast
+        self.assertIn("Every risk has a way to spot it, a fallback and an owner.", pr.review(AFTER)["wins"])
+        for text in (pr.to_text(pr.review(BEFORE)), pr.to_md(pr.review(BEFORE))):
+            self.assertIn("Shop policies change", text)
+
     def test_owner_and_date(self):
         self.assertFalse({"owner", "date"} & ids("Owner: Sam. Target: Q3"))
 
@@ -83,7 +119,7 @@ class Output(unittest.TestCase):
             with redirect_stdout(out), redirect_stderr(StringIO()):
                 code = pr.main([str(spec), "--format", "json", "--card", str(card), "--min", "80"])
             self.assertEqual(code, 1)
-            self.assertEqual(json.loads(out.getvalue())["grade"], "C")
+            self.assertEqual(json.loads(out.getvalue())["grade"], "D")
             self.assertTrue(card.exists())
 
 
