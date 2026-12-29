@@ -40,6 +40,8 @@ li{padding:15px 0;border-bottom:1px solid var(--rule)}
 .roast{font:19px/1.45 Georgia,'Times New Roman',serif}
 .fix{margin-top:5px}
 .fix b{color:var(--green)}
+.each{margin-top:8px}
+.each li{padding:6px 0 6px 14px;border:0;border-left:3px solid var(--rule);font-size:16px;overflow-wrap:anywhere}
 .line{font:13px/1 Helvetica,Arial,sans-serif;color:var(--soft);margin-right:6px}
 .wins li{color:var(--green);padding:8px 0;border:0}
 footer{margin-top:52px;color:var(--soft);font-size:15px}
@@ -91,6 +93,85 @@ const METRIC_WORD = /metric|success|goal|target|measure|kpi|increase|reduce|decr
 const DATE = /\b(20\d\d-\d\d-\d\d|q[1-4]\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b/i;
 const AI = /\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|generative|agent)\b/i;
 
+// The mitigation check. These patterns come from prd_roast.py.
+const RISK_HEAD = /(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem/i;
+const MITIGATION_HEAD = /mitigat|contingenc|monitoring/i;
+const OTHER_HEAD = /^(?:the )?(?:problem|goal|user|audience|customer|non-?goal|out of scope|scope|timeline|milestone|metric|success|requirement|solution|appendix|launch|open question|dependenc|overview|background|what we|who |when |how |next step|rollout|pricing|design|assumption)/i;
+const EMPTY = /(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action)\s*[:=]\s*(?:(?:tbd|tbc|todo|none|n\/a|unknown|unassigned|nobody|\?+|-+)(?![A-Za-z])|(?=$|[|;,.]|(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action)\s*[:=]))/gi;
+const NEGATED = /\b(?:no|without|missing|lacks?)\s+(?:[A-Za-z-]+\s+){0,2}[A-Za-z-]+|\b(?:not|never|nobody|no one)\s+(?:yet |currently |being |be )*[A-Za-z-]+/gi;
+const SPOT = /\b(?:monitor|dashboard|threshold|audit|early warning|metric|alert(?! fatigue)|track(?:s|ed)?\b|detection|(?:detected|measured) (?:by|with|when|via|weekly|daily)|(?:signal|trigger)\s*:|we(?:'ll| will)? (?:check|review|watch|sample|notice|test|detect|measure|track)\b|(?:check|review|sample)s? (?:\d|every|each|weekly|daily|monthly)|(?:weekly|daily|monthly) (?:check|review|report)|how we(?:'ll| will)? (?:notice|know|spot))/i;
+const CATCH = /\b(?:fall(?:s|ing)?[ -]?back|roll(?:s|ed|ing)?[ -]?back|revert|mitigat|contingenc|containment|kill switch|feature flag|(?:response|plan|action)\s*:|we(?:'ll| will)? (?:pause|stop|switch|disable|hide|contain|escalate)\b|(?:switch|turn)(?:s|ed)? (?:it |them |this )?(?:back|off)|pause the|by hand|manual(?:ly)? (?:review|process|reply|replies|handling|approval)|escalat|back-?up plan|if (?:it|this|that)\b[^.]*\bwe\b)/i;
+const OWNER = /\b(?:owner|dri|responsible|accountable|lead|assignee)(?: (?:for|of) [a-z ]{1,30})?\s*[:=]\s*\S|\b(?:owned by|assigned to)\s+\S|\b[a-z]+ (?:owns|is responsible for|is accountable for)\b|(?:^|\s)@[a-z]/i;
+const OWNER_NAME = /\b[Oo]wner\s+(?:is\s+)?[A-Z][a-z]/;
+const BULLET = /^\s*(?:[-*+•●▪–]|\d+[.)])\s+/;
+const NEEDS = ['a way to spot it', 'a fallback', 'an owner'];
+const join = xs => xs.length === 1 ? xs[0] : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+
+function riskItems(lines) {
+  let level = null;
+  const headed = lines.some(l => /^\s*#+\s/.test(l) && RISK_HEAD.test(l));
+  const body = [];
+  for (const [k, l] of lines.entries()) {
+    const i = k + 1, h = l.match(/^\s*(#+)\s+(.*)$/);
+    const name = (h ? h[2] : l).replace(/[*_#]/g, '').trim();
+    const plain = !h && [...name].length <= 40 && !BULLET.test(l) && !/[.|]/.test(name);
+    const label = !h && !BULLET.test(l) ? l.match(/^\s*(?:\*\*)?([^.:|*]{0,40}):(?:\*\*)?\s*(.*)$/) : null;
+    if (level === null) {
+      if (h && RISK_HEAD.test(name)) level = h[1].length;
+      else if (label && !headed && RISK_HEAD.test(label[1])) { level = 0; body.push([i, label[2]]); }
+      else if (plain && !headed && RISK_HEAD.test(name)) level = 0;
+      continue;
+    }
+    if (h && (level === 0 || h[1].length <= level) && !MITIGATION_HEAD.test(name)) break;
+    if (plain && OTHER_HEAD.test(name) && name.split(/\s+/).length <= 6) break;
+    body.push([i, l]);
+  }
+  const isHead = l => /^\s*#+\s/.test(l), row = l => l.trim().startsWith('|');
+  const kind = body.some(([, l]) => isHead(l) && !MITIGATION_HEAD.test(l)) ? 'head' : body.some(([, l]) => row(l)) ? 'table' : body.some(([, l]) => BULLET.test(l)) ? 'bullet' : 'para';
+  const items = [], shared = [];
+  if (kind === 'table') {
+    const cells = l => l.trim().replace(/^\|+|\|+$/g, '').split('|').map(c => c.trim());
+    const rows = body.filter(([, l]) => row(l) && !/^[\s|:-]+$/.test(l));
+    const head = cells(rows.length ? rows[0][1] : '').map(c => /owner|dri|who|responsible/i.test(c) ? 'owner' : /detect|signal|metric|monitor|trigger|notice|spot/i.test(c) ? 'detection' : /mitigat|fallback|contingen|contain|response|plan|action/i.test(c) ? 'mitigation' : '');
+    for (const [i, l] of rows.slice(1)) {
+      const c = cells(l);
+      if (c[0]) items.push([i, c[0], c.map((v, k) => (head[k] ? head[k] + ': ' : '') + v).join('; ')]);
+    }
+    return [items, body.filter(([, l]) => !row(l)).map(x => x[1]).join(' ')];
+  }
+  const pad = l => l.length - l.trimStart().length;
+  const indent = Math.min(...body.filter(([, l]) => BULLET.test(l)).map(([, l]) => pad(l)));
+  let gap = true, sharing = false;
+  for (const [i, l] of body) {
+    if (!l.trim()) { gap = true; continue; }
+    const begins = kind === 'head' ? isHead(l) : kind === 'bullet' ? BULLET.test(l) && pad(l) === indent : gap;
+    gap = false;
+    if (isHead(l) && MITIGATION_HEAD.test(l)) sharing = true;
+    else if (kind === 'head' && begins) sharing = false;
+    if (sharing) shared.push(l);
+    else if (begins) { const clean = l.replace(BULLET, '').replace(/^[\s#]+/, '').trim(); items.push([i, clean, clean]); }
+    else if (items.length) items[items.length - 1][2] += ' ' + l.replace(BULLET, '').trim();
+    else shared.push(l);
+  }
+  return [items, shared.join(' ')];
+}
+
+function riskGaps(lines) {
+  const [items, shared] = riskItems(lines);
+  return items.map(([line, name, text]) => {
+    const t = `${text} ; ${shared}`.replace(/[*_]/g, '').replace(/’/g, "'").replace(EMPTY, ' ').replace(NEGATED, ' ');
+    const have = [SPOT.test(t), CATCH.test(t), OWNER.test(t) || OWNER_NAME.test(t)];
+    const plain = name.replace(/[*_]/g, '');
+    const risk = [...(plain.split(/[.:;](?:\s|$)/)[0].trim() || plain.trim())];
+    return { line, risk: risk.length > 60 ? risk.slice(0, 59).join('').trimEnd() + '…' : risk.join(''), missing: NEEDS.filter((_, k) => !have[k]) };
+  });
+}
+
+function details(b, most = 5) {
+  const d = b.details || [];
+  return [...d.slice(0, most).map(g => `Line ${g.line}, "${g.risk}": needs ${join(g.missing)}.`), ...(d.length > most ? [`And ${d.length - most} more.`] : [])];
+}
+
 const plural = (n, one) => `${n} ${n === 1 ? one : one + 's'}`;
 const halfEven = x => { const f = Math.floor(x), d = x - f; return d === 0.5 ? (f % 2 ? f + 1 : f) : Math.round(x); };
 
@@ -127,6 +208,15 @@ function review(text) {
   const plan = AI.test(all) ? find(/\bevals?\b|accuracy|hallucinat|fallback|human (?:review|hand|agent)|when it(?:'s| is) wrong|confidence/i) : null;
   if (risks) wins.push('It admits something could go wrong.');
   else burn('risks', 9, null, plan ? 'It plans for the AI being wrong and for nothing else going wrong. Optimistic.' : 'No risks listed. Congratulations on the first risk-free project in history.', 'Write the two ways this most likely fails, and how you would notice.');
+  const listed = riskGaps(lines), gaps = listed.filter(g => g.missing.length);
+  if (listed.length && !gaps.length) wins.push('Every risk has a way to spot it, a fallback and an owner.');
+  else if (gaps.length) {
+    const n = listed.length, k = gaps.length;
+    burn('mitigation', Math.max(3, Math.ceil(3 * gaps.reduce((s, g) => s + g.missing.length, 0) / n)), gaps[0].line,
+      (n === 1 ? 'It lists a risk, then leaves it there.' : k === n ? `It lists ${n} risks and a full plan for none of them.` : `${k} of its ${n} risks ${k === 1 ? 'has' : 'have'} no full plan.`) + ' Admitting it was the easy part.',
+      'For each risk, say how you will spot it, what you fall back to and who owns it.');
+    burns[burns.length - 1].details = gaps;
+  }
   if (section("users?|audience|persona|customers?|who (?:is|it)")) wins.push('It names who this is for.');
   else burn('user', 9, null, 'It is for "users", a group that includes everyone and describes no one.', 'Name one specific person and what they are trying to get done.');
   if (DATE.test(all)) wins.push('It has a date.');
@@ -205,7 +295,7 @@ function card(r) {
 
 function report(r) {
   return [`prd-roast: ${r.grade} (${r.score}/100)`, `Spec graded: ${r.title}`, r.verdict, '',
-    ...r.burns.flatMap(b => [`- ${where(b)}${b.roast}`, `  Fix: ${b.fix}`]),
+    ...r.burns.flatMap(b => [`- ${where(b)}${b.roast}`, `  Fix: ${b.fix}`, ...details(b).map(d => `    - ${d}`)]),
     ...(r.wins.length ? ['', 'What it got right:', ...r.wins.map(w => `+ ${w}`)] : [])].join('\n');
 }
 
@@ -222,7 +312,10 @@ function run() {
     if (b.line) p.append(el('span', 'line', `line ${b.line}`));
     p.append(b.roast);
     const f = el('div', 'fix'); f.append(el('b', '', 'Fix: '), b.fix);
-    li.append(p, f); return li;
+    li.append(p, f);
+    const more = details(b);
+    if (more.length) { const u = el('ul', 'each'); u.append(...more.map(d => el('li', '', d))); li.append(u); }
+    return li;
   }));
   $('fixhead').textContent = r.burns.length ? 'What to fix, biggest first' : 'Nothing to fix';
   $('wins').replaceChildren(...r.wins.map(w => el('li', '', '✓ ' + w)));
