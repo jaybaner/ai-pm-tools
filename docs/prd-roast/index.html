@@ -105,6 +105,48 @@ const OWNER = /\b(?:owner|dri|responsible|accountable|lead|assignee)(?: (?:for|o
 const OWNER_NAME = /\b[Oo]wner\s+(?:is\s+)?[A-Z][a-z]/;
 const BULLET = /^\s*(?:[-*+•●▪–]|\d+[.)])\s+/;
 const NEEDS = ['a way to spot it', 'a fallback', 'an owner'];
+
+// The name check: "Owner: Sam" passes, "Owner: PM" and "Owner: TBD" do not. Same as prd_roast.py.
+const NAME_LABEL = '(?<![A-Za-z])(?:owner|dri|author|lead|pm)s?(?![A-Za-z])';
+const NOT_A_NAME = new Set("pm po tpm apm product program project manager management eng engineering engineer engineers lead leads head of the team teams tech technical design designer ux ops operations qa data science scientist analyst analytics legal compliance risk fraud support marketing sales security finance business growth platform mobile ios android web infra research ml ai staff senior junior principal chief officer director vp ceo cto cpo coo cfo ciso backend frontend developer developers dev devs on-call oncall squad department dept group customer success owner owners author dri stakeholder stakeholders vendor both shared everyone someone and or tbd tbc todo none n/a na unknown unassigned nobody pending open vacant hiring role name due target date status draft version".split(' '));
+const BLANK = new Set("tbd tbc todo none n/a na unknown unassigned nobody pending open vacant name".split(' '));
+const GROUP = new Set("team teams squad department dept group lead leads manager head director engineer officer owner".split(' '));
+const SENTENCE = new Set("is are will to we not for who what that this can must should owns reviews".split(' '));
+
+function isName(value) {
+  for (const part of value.split(/[,/()&+]|\s[-–—]\s|\sand\s/)) {
+    const w = part.split(/\s+/).map(x => x.replace(/^[:"'[\]<>?!]+|[:"'[\]<>?!]+$/g, '')).filter(x => x && !'-–—'.includes(x));
+    if (w.some(x => x.length > 1 && x[0] === '@')) return true;
+    const low = w.map(x => x.toLowerCase()), rest = w.filter(x => !NOT_A_NAME.has(x.toLowerCase()));
+    if (!rest.length || w.length > 6 || low.some(x => SENTENCE.has(x))) continue;
+    if (rest.length === 1 && w.length > 1 && GROUP.has(low[low.length - 1])) continue;
+    const first = [...rest[0]][0];
+    if (/\d/.test(rest[0]) || !(first !== first.toLowerCase() || w.length <= 2)) continue;
+    return true;
+  }
+  return false;
+}
+
+function ownerValues(lines) {
+  const found = [];
+  let column = null;
+  for (const [n, raw] of lines.entries()) {
+    const i = n + 1, l = raw.replace(/[*`]|__/g, '').trim();
+    if (l.startsWith('|')) {
+      const cells = l.replace(/^\|+|\|+$/g, '').split('|').map(c => c.trim());
+      if (/^[\s|:-]+$/.test(l)) continue;
+      if (column !== null) { if (column < cells.length) found.push([i, cells[column]]); continue; }
+      const k = cells.findIndex(c => [...c].length <= 40 && new RegExp(NAME_LABEL + '\\s*:?$', 'i').test(c));
+      if (k === 0 && cells.length === 2) found.push([i, cells[1]]);
+      else if (k >= 0) column = k;
+      continue;
+    }
+    column = null;
+    for (const m of l.matchAll(new RegExp(NAME_LABEL + '\\s*[:|=]\\s*', 'gi')))
+      found.push([i, l.slice(m.index + m[0].length).split(/[.;|]|\s[^\s:]+:/)[0].trim()]);
+  }
+  return found;
+}
 const join = xs => xs.length === 1 ? xs[0] : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
 
 function riskItems(lines) {
@@ -221,7 +263,10 @@ function review(text) {
   else burn('user', 9, null, 'It is for "users", a group that includes everyone and describes no one.', 'Name one specific person and what they are trying to get done.');
   if (DATE.test(all)) wins.push('It has a date.');
   else burn('date', 6, null, 'There is no date. It will ship on the 12th of Never.', 'Add a target date, even a rough one, and what it depends on.');
-  if (find(/\b(owner|dri|author|lead|pm)\b\s*[:|]/i)) wins.push("Someone's name is on it.");
+  const owners = ownerValues(lines);
+  const roles = owners.filter(([, v]) => v.toLowerCase().replace(/^[?\-–— ]+|[?\-–— ]+$/g, '') && !BLANK.has(v.toLowerCase()));
+  if (owners.some(([, v]) => isName(v))) wins.push("Someone's name is on it.");
+  else if (roles.length) burn('owner', 5, roles[0][0], `The owner is "${[...roles[0][1]].slice(0, 40).join('')}". A job title has never answered a message at 2am.`, "Put a person's name next to the role.");
   else burn('owner', 5, null, "Nobody's name is on it. When it breaks, that will turn out to be a strategy.", "Put one owner's name at the top.");
 
   const buzz = hits(BUZZ);
