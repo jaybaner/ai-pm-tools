@@ -93,6 +93,18 @@ class Review(unittest.TestCase):
     def test_owner_and_date(self):
         self.assertFalse({"owner", "date"} & ids("Owner: Sam. Target: Q3"))
 
+    def test_a_role_is_not_a_name(self):
+        table = "| Risk | Owner |\n|---|---|\n| Users leave | {} |"
+        for spec in ["Owner: Sam", "Owner: sam lee", "**Owner:** Sam Lee (PM)", "Owner: PM, Sam Lee", "Owner: @sam", "PM: Sam Lee", "Eng lead: Priya",
+                     "| Owner | Sam |\n|---|---|\n| Date | 5 May |", table.format("Sam"), table.format("PM") + "\n| Bad match | Sam |"]:
+            self.assertNotIn("owner", ids(spec), spec)
+        for spec in ["Owner: PM", "Owner: TBD", "Owner:", "Owner: ?", "Owner: PM. Target: Q3", "Owner: TBD, Target: Q3", "Owner: PM / Eng lead", "Owner: Onboarding team",
+                     "Eng lead: reviews the queue", table.format("PM") + "\n| Bad match | Eng lead |", table.format("TBD"), "No one here"]:
+            self.assertIn("owner", ids(spec), spec)
+        roast = next(b for b in pr.review("Owner: Eng lead")["burns"] if b["id"] == "owner")
+        self.assertIn("Eng lead", roast["roast"])
+        self.assertIn("next to the role", roast["fix"])
+
 
     def test_empty_hype_is_an_f(self):
         self.assertEqual(pr.review("Leverage AI-powered synergy to delight. TBD. Fast, easy, simple.")["grade"], "F")
