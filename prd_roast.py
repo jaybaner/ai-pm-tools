@@ -16,7 +16,7 @@ import textwrap
 from html import escape
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 BUZZ = ["leverage", "seamless", "seamlessly", "delight", "delightful", "synergy", "robust", "best-in-class", "world-class",
         "cutting-edge", "revolutionary", "revolutionize", "game-changing", "game changer", "empower", "holistic", "frictionless",
@@ -33,19 +33,26 @@ AI = re.compile(r"\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|g
 # The mitigation check. These patterns are shared, letter for letter, with docs/prd-roast/index.html.
 RISK_HEAD = r"(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem"
 MITIGATION_HEAD = r"mitigat|contingenc|monitoring"
-OTHER_HEAD = r"^(?:the )?(?:problem|goal|user|audience|customer|non-?goal|out of scope|scope|timeline|milestone|metric|success|requirement|solution|appendix|launch|open question|dependenc|overview|background|what we|who |when |how |next step|rollout|pricing|design|assumption)"
-LABEL = r"(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action)"
-EMPTY = LABEL + r"\s*[:=]\s*(?:(?:tbd|tbc|todo|none|n/a|unknown|unassigned|nobody|\?+|-+)(?![A-Za-z])|(?=$|[|;,.]|" + LABEL + r"\s*[:=]))"
+RISK_LINE = r"^(?:\d+[.)]?\s*)?(?:[a-z]+ )?risks?(?:\s*(?:and|&|/|,|\+)\s*[a-z ]+)?\s*:?$"  # a heading with no # in front, as pasted from a doc
+OTHER_HEAD = r"^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|/|,)\s*.*)?\s*:?$"
+GOAL_HEAD = r"^(?:\d+[.)]?\s*)?(?!non)(?:[a-z]+ )?(?:metrics?|success|goals?|targets?|kpis?|objectives?|okrs?)(?: (?:metrics?|criteria|measures?))?(?:\s*(?:and|&|/|,)\s*[a-z ]+)?\s*:?$"
+ARROW = r"\d[\d.,]*\s*%?\s*(?:→|->|=>)\s*[$€£]?\d"
+SEP = r"(?:\s*[:=]|\s+[–—-](?=\s))\s*"
+LABEL = r"(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action|impact|likelihood|severity|probability)(?:s|\(s\))?"
+FIELD = r"^\s*(?:(?:[-*+•●▪–]|\d+[.)])\s+)?(?:\*\*|__)?(?:risk )?" + LABEL + r"(?:\*\*|__)?" + SEP
+NUMBERED = r"^\s*(?:(?:[-*+•●▪–]|\d+[.)])\s+)?(?:\*\*|__)?risk\s*#?\d+(?!\d)"
+CARRIES_ON = r"^\s*(?:we|if|mitigat|fallback|owned|owner|detect|monitor|pm |then)"
+EMPTY = LABEL + SEP + r"(?:(?:tbd|tbc|todo|none|n/a|unknown|unassigned|nobody|\?+|-+)(?![A-Za-z])|(?=$|[|;,.]|" + LABEL + r"\s*[:=]))"
 NEGATED = r"\b(?:no|without|missing|lacks?)\s+(?:[A-Za-z-]+\s+){0,2}[A-Za-z-]+|\b(?:not|never|nobody|no one)\s+(?:yet |currently |being |be )*[A-Za-z-]+"
-SPOT = r"\b(?:monitor|dashboard|threshold|audit|early warning|metric|alert(?! fatigue)|track(?:s|ed)?\b|detection|(?:detected|measured) (?:by|with|when|via|weekly|daily)|(?:signal|trigger)\s*:|we(?:'ll| will)? (?:check|review|watch|sample|notice|test|detect|measure|track)\b|(?:check|review|sample)s? (?:\d|every|each|weekly|daily|monthly)|(?:weekly|daily|monthly) (?:check|review|report)|how we(?:'ll| will)? (?:notice|know|spot))"
+SPOT = r"\b(?:monitor|dashboard|threshold|audit|early warning|metric|alert(?! fatigue)|track(?:s|ed)?\b|detection|(?:detected|measured) (?:by|with|when|via|weekly|daily)|(?:signal|trigger)\s*:|we(?:'ll| will)? (?:check|review|watch|sample|notice|test|detect|measure|track)\b|(?:check|review|sample)s? (?:\d|every|each|weekly|daily|monthly)|(?:weekly|daily|monthly) (?:check|review|report)|if [^.;]*(?:exceeds?|above|below|under|over|falls? to) \d|how we(?:'ll| will)? (?:notice|know|spot))"
 CATCH = r"\b(?:fall(?:s|ing)?[ -]?back|roll(?:s|ed|ing)?[ -]?back|revert|mitigat|contingenc|containment|kill switch|feature flag|(?:response|plan|action)\s*:|we(?:'ll| will)? (?:pause|stop|switch|disable|hide|contain|escalate)\b|(?:switch|turn)(?:s|ed)? (?:it |them |this )?(?:back|off)|pause the|by hand|manual(?:ly)? (?:review|process|reply|replies|handling|approval)|escalat|back-?up plan|if (?:it|this|that)\b[^.]*\bwe\b)"
-OWNER = r"\b(?:owner|dri|responsible|accountable|lead|assignee)(?: (?:for|of) [a-z ]{1,30})?\s*[:=]\s*\S|\b(?:owned by|assigned to)\s+\S|\b[a-z]+ (?:owns|is responsible for|is accountable for)\b|(?:^|\s)@[a-z]"
-OWNER_NAME = r"\b[Oo]wner\s+(?:is\s+)?[A-Z][a-z]"
+OWNER = r"\b(?:owner|dri|responsible|accountable|lead|assignee)(?:s|\(s\))?(?: (?:for|of) [a-z ]{1,30})?" + SEP + r"\S|\b(?:owned by|assigned to)\s+\S|\b[a-z]+ (?:owns|is responsible for|is accountable for|to own)\b|(?:^|\s)@[a-z]|[(\[](?:pm|eng|engineering|product|design|ops|legal|compliance)(?: lead| manager)?[)\]]"
+OWNER_NAME = r"\b[Oo]wner\s+(?:is\s+)?[A-Z]"
 NEEDS = ["a way to spot it", "a fallback", "an owner"]
 BULLET = r"^\s*(?:[-*+•●▪–]|\d+[.)])\s+"
 
 # The name check: "Owner: Sam" passes, "Owner: PM" and "Owner: TBD" do not. Shared with docs/prd-roast/index.html.
-NAME_LABEL = r"(?<![A-Za-z])(?:owner|dri|author|lead|pm)s?(?![A-Za-z])"
+NAME_LABEL = r"(?<![A-Za-z])(?:owner|dri|author|lead|pm)(?:s(?![A-Za-z])|\(s\)|(?![A-Za-z]))"
 NOT_A_NAME = set("pm po tpm apm product program project manager management eng engineering engineer engineers lead leads head of the team teams tech technical design designer ux ops operations qa data science scientist analyst analytics legal compliance risk fraud support marketing sales security finance business growth platform mobile ios android web infra research ml ai staff senior junior principal chief officer director vp ceo cto cpo coo cfo ciso backend frontend developer developers dev devs on-call oncall squad department dept group customer success owner owners author dri stakeholder stakeholders vendor both shared everyone someone and or tbd tbc todo none n/a na unknown unassigned nobody pending open vacant hiring role name due target date status draft version".split())
 BLANK = set("tbd tbc todo none n/a na unknown unassigned nobody pending open vacant name".split())
 GROUP = set("team teams squad department dept group lead leads manager head director engineer officer owner".split())
@@ -89,7 +96,7 @@ def owner_values(lines):
                 column = k
             continue
         column = None
-        for m in re.finditer(NAME_LABEL + r"\s*[:|=]\s*", l, re.I):
+        for m in re.finditer(NAME_LABEL + r"\s*[:|=]\s*|^\W*" + NAME_LABEL + r"\s+[–—-]\s+", l, re.I):
             found.append((i, re.split(r"[.;|]|\s[^\s:]+:", l[m.end():])[0].strip()))
     return found
 
@@ -99,25 +106,31 @@ def risk_items(lines):
     """[(line number, text)] for each risk in the risks section, plus text that covers all of them."""
     start = level = None
     body = []
-    # a real heading beats an earlier line such as "Risk level: low"
+    # a real heading beats a bare "Risks" line, and both beat an earlier line such as "Risk level: low"
     headed = any(re.match(r"^\s*#+\s", l) and re.search(RISK_HEAD, l, re.I) for l in lines)
+    bare = lambda l: len(l.strip()) <= 40 and re.search(RISK_LINE, re.sub(r"[*_]", "", l).strip(), re.I)
+    lined = not headed and any(bare(l) for l in lines)
+    first = next((i for i, l in enumerate(lines, 1) if l.strip()), 0)
     for i, l in enumerate(lines, 1):
         h = re.match(r"^\s*(#+)\s+(.*)$", l)
         name = re.sub(r"[*_#]", "", h.group(2) if h else l).strip()
         plain = not h and len(name) <= 40 and not re.search(BULLET, l) and not re.search(r"[.|]", name)
         label = re.match(r"^\s*(?:\*\*)?([^.:|*]{0,40}):(?:\*\*)?\s*(.*)$", l) if not h and not re.search(BULLET, l) else None
         if start is None:
-            if h and re.search(RISK_HEAD, name, re.I):
-                start, level = i, len(h.group(1))
-            elif label and not headed and re.search(RISK_HEAD, label.group(1), re.I):
+            if h or headed or lined:
+                if h and re.search(RISK_HEAD, name, re.I):
+                    start, level = i, len(h.group(1))
+                elif lined and bare(l):
+                    start, level = i, 0
+            elif label and re.search(RISK_HEAD, label.group(1), re.I):
                 start, level = i, 0
                 body.append((i, label.group(2)))
-            elif plain and not headed and re.search(RISK_HEAD, name, re.I):
+            elif plain and i != first and re.search(RISK_HEAD, name, re.I):
                 start, level = i, 0
             continue
         if h and (level == 0 or len(h.group(1)) <= level) and not re.search(MITIGATION_HEAD, name, re.I):
             break
-        if plain and re.search(OTHER_HEAD, name, re.I) and len(name.split()) <= 6:
+        if not h and len(name) <= 40 and re.search(OTHER_HEAD, name, re.I) and not re.search(MITIGATION_HEAD, name, re.I):
             break
         body.append((i, l))
     shared, items = [], []
@@ -147,15 +160,19 @@ def risk_items(lines):
                 items.append([i, c[0], "; ".join(parts)])
         return [tuple(x) for x in items], " ".join(shared)
     indent = min([len(l) - len(l.lstrip()) for _, l in body if re.search(BULLET, l)] or [0])
-    gap, sharing = True, False
+    gap, sharing, before = True, False, ""
     for i, l in body:
         if not l.strip():
             gap = True
             continue
         mitigation_head = re.match(r"^\s*#+\s", l) and re.search(MITIGATION_HEAD, l, re.I)
         begins = (re.match(r"^\s*#+\s", l) if kind == "head" else
-                  re.search(BULLET, l) and len(l) - len(l.lstrip()) == indent if kind == "bullet" else gap)
-        gap = False
+                  re.search(BULLET, l) and len(l) - len(l.lstrip()) == indent if kind == "bullet" else
+                  gap or (re.match(r"[A-Z0-9]", l.strip()) and (re.search(r"[.!?]$", before) or len(before) < 60) and not re.search(CARRIES_ON, l, re.I)))
+        gap, before = False, l.strip()
+        field = kind != "head" and items and re.search(FIELD, l, re.I)  # "Mitigation: ..." belongs to the risk above it
+        if kind != "head":
+            begins = not field and (begins or re.search(NUMBERED, l, re.I))
         if mitigation_head:
             sharing = True
         elif kind == "head" and begins:
@@ -166,7 +183,7 @@ def risk_items(lines):
             clean = re.sub(r"^[\s#]+", "", re.sub(BULLET, "", l)).strip()
             items.append([i, clean, clean])
         elif items:
-            items[-1][2] += " " + re.sub(BULLET, "", l).strip()
+            items[-1][2] += (" ; " if field else " ") + re.sub(BULLET, "", l).strip()
         else:
             shared.append(l)
     return [tuple(x) for x in items], " ".join(shared)
@@ -181,6 +198,7 @@ def risk_gaps(lines):
         t = re.sub(NEGATED, " ", re.sub(EMPTY, " ", t, flags=re.I), flags=re.I)
         have = [re.search(SPOT, t, re.I), re.search(CATCH, t, re.I), re.search(OWNER, t, re.I) or re.search(OWNER_NAME, t)]
         short = re.sub(r"[*_]", "", name)
+        short = re.sub(r"^risk\s*#?\d*\s*[:.)–—-]\s*(?=\S)", "", short, flags=re.I)
         short = re.split(r"[.:;](?:\s|$)", short)[0].strip() or short.strip()
         if len(short) > 60:
             short = short[:59].rstrip() + "…"
@@ -201,10 +219,30 @@ class Spec:
                 fenced = not fenced
                 self.lines.append("")
             else:
-                self.lines.append("" if fenced else re.sub(r"`[^`]*`|https?://\S+", " ", l))
+                l = "" if fenced else re.sub(r"`[^`]*`|https?://\S+", " ", l)
+                cells = re.sub(BULLET, "", l).strip()
+                # a table pasted from a doc arrives with tabs between its cells
+                self.lines.append("| " + re.sub(r"\s*\t\s*", " | ", cells) + " |" if "\t" in cells else l)
         self.text = "\n".join(self.lines)
         self.words = re.findall(r"[A-Za-z][\w'-]*", self.text)
-        self.title = next((l.lstrip("# ").strip() for l in self.lines if l.startswith("# ")), "Untitled spec")
+        first = next((l for l in self.lines if l.strip()), "")
+        name = re.sub(r"[*_#]", "", first).strip()
+        ok = name and len(name) <= 80 and not re.search(r"[.|]$", name) and not re.search(BULLET, first) and not re.search(NAME_LABEL + r"\s*:", name, re.I)
+        self.title = next((l.lstrip("# ").strip() for l in self.lines if l.startswith("# ")), name if ok else "Untitled spec")
+        self.goal = self.goal_line()
+
+    def goal_line(self):
+        """The first line that puts a number on a goal."""
+        goals = False
+        for i, l in enumerate(self.lines, 1):
+            name = re.sub(r"[*_#]", "", l).strip()
+            if len(name) <= 40 and re.search(GOAL_HEAD, name, re.I):
+                goals = True
+            elif re.match(r"^\s*#+\s", l) or len(name) <= 40 and (re.search(OTHER_HEAD, name, re.I) or re.search(RISK_LINE, name, re.I)):
+                goals = False
+            if re.search(ARROW, l) or METRIC.search(l) and (goals or METRIC_WORD.search(l)):
+                return i
+        return None
 
     def find(self, rx):
         rx = re.compile(rx, re.I) if isinstance(rx, str) else rx
@@ -235,7 +273,7 @@ def review(text):
     def burn(id, cost, line, roast, fix):
         burns.append({"id": id, "cost": cost, "line": line, "roast": roast, "fix": fix})
 
-    measurable = next((i for i, l in enumerate(s.lines, 1) if METRIC.search(l) and METRIC_WORD.search(l)), None)
+    measurable = s.goal
     if measurable:
         wins.append(f"It has a goal with a number in it (line {measurable}).")
     else:
