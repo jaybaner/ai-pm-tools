@@ -44,6 +44,56 @@ OWNER_NAME = r"\b[Oo]wner\s+(?:is\s+)?[A-Z][a-z]"
 NEEDS = ["a way to spot it", "a fallback", "an owner"]
 BULLET = r"^\s*(?:[-*+•●▪–]|\d+[.)])\s+"
 
+# The name check: "Owner: Sam" passes, "Owner: PM" and "Owner: TBD" do not. Shared with docs/prd-roast/index.html.
+NAME_LABEL = r"(?<![A-Za-z])(?:owner|dri|author|lead|pm)s?(?![A-Za-z])"
+NOT_A_NAME = set("pm po tpm apm product program project manager management eng engineering engineer engineers lead leads head of the team teams tech technical design designer ux ops operations qa data science scientist analyst analytics legal compliance risk fraud support marketing sales security finance business growth platform mobile ios android web infra research ml ai staff senior junior principal chief officer director vp ceo cto cpo coo cfo ciso backend frontend developer developers dev devs on-call oncall squad department dept group customer success owner owners author dri stakeholder stakeholders vendor both shared everyone someone and or tbd tbc todo none n/a na unknown unassigned nobody pending open vacant hiring role name due target date status draft version".split())
+BLANK = set("tbd tbc todo none n/a na unknown unassigned nobody pending open vacant name".split())
+GROUP = set("team teams squad department dept group lead leads manager head director engineer officer owner".split())
+SENTENCE = set("is are will to we not for who what that this can must should owns reviews".split())
+
+
+def is_name(value):
+    """True if the text after "Owner:" holds a person's name or an @handle."""
+    for part in re.split(r"[,/()&+]|\s[-–—]\s|\sand\s", value):
+        w = [x for x in (y.strip(":\"'[]<>?!") for y in part.split()) if x and x not in "-–—"]
+        if any(len(x) > 1 and x[0] == "@" for x in w):
+            return True
+        rest = [x for x in w if x.lower() not in NOT_A_NAME]
+        if not rest or len(w) > 6 or any(x.lower() in SENTENCE for x in w):
+            continue
+        if len(rest) == 1 and len(w) > 1 and w[-1].lower() in GROUP:
+            continue  # "Onboarding team"
+        if re.search(r"\d", rest[0]) or not (rest[0][0] != rest[0][0].lower() or len(w) <= 2):
+            continue
+        return True
+    return False
+
+
+def owner_values(lines):
+    """[(line number, text)] for whatever follows an owner label, in a sentence or a table."""
+    found, column = [], None
+    for i, raw in enumerate(lines, 1):
+        l = re.sub(r"[*`]|__", "", raw).strip()
+        if l.startswith("|"):
+            cells = [c.strip() for c in l.strip("|").split("|")]
+            if re.match(r"^[\s|:-]+$", l):
+                continue
+            if column is not None:
+                if column < len(cells):
+                    found.append((i, cells[column]))
+                continue
+            k = next((k for k, c in enumerate(cells) if len(c) <= 40 and re.search(NAME_LABEL + r"\s*:?$", c, re.I)), None)
+            if k == 0 and len(cells) == 2:
+                found.append((i, cells[1]))
+            elif k is not None:
+                column = k
+            continue
+        column = None
+        for m in re.finditer(NAME_LABEL + r"\s*[:|=]\s*", l, re.I):
+            found.append((i, re.split(r"[.;|]|\s[^\s:]+:", l[m.end():])[0].strip()))
+    return found
+
+
 
 def risk_items(lines):
     """[(line number, text)] for each risk in the risks section, plus text that covers all of them."""
@@ -236,8 +286,13 @@ def review(text):
         wins.append("It has a date.")
     else:
         burn("date", 6, None, "There is no date. It will ship on the 12th of Never.", "Add a target date, even a rough one, and what it depends on.")
-    if s.find(r"\b(owner|dri|author|lead|pm)\b\s*[:|]"):
+    owners = owner_values(s.lines)
+    roles = [(i, v) for i, v in owners if v and v.lower().strip("?-–— ") and v.lower() not in BLANK]
+    if any(is_name(v) for _, v in owners):
         wins.append("Someone's name is on it.")
+    elif roles:
+        burn("owner", 5, roles[0][0], f'The owner is "{roles[0][1][:40]}". A job title has never answered a message at 2am.',
+             "Put a person's name next to the role.")
     else:
         burn("owner", 5, None, "Nobody's name is on it. When it breaks, that will turn out to be a strategy.", "Put one owner's name at the top.")
 
