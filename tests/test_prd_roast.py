@@ -83,6 +83,28 @@ class Review(unittest.TestCase):
         self.assertEqual(self.missing("Risk level: low\n## Risks\n- Stale\n- Slow"), ["sfo", "sfo"])
         self.assertEqual(self.missing("## Goals\n- Grow at-risk accounts"), [])
 
+    def test_specs_pasted_from_a_doc(self):
+        top = "KYC Recovery PRD\n\nProblem\nPeople drop out.\n\n"
+        for text in (
+            "Risks\nRisk\tMitigation\tOwner\nOutage\tQueue and retry\tPM\nUsers ignore nudges\tCap at three\tEng lead\n\nTimeline\nMay",
+            "Risks\n- Risk 1: Outage\n- Mitigation: retry\n- Owner: PM\n- Risk 2: Users ignore nudges\n- Mitigation: cap at three\n- Owner: Eng lead",
+            "6. Risks\nRisk 1: Outage\nMitigation: retry\nOwner: PM\nRisk 2: Users ignore nudges\nMitigation: cap at three\nOwners: PM / Eng lead\n7. Timeline\nMay",
+            "Risks\n\nRisk 1: Outage\n\nMitigation: retry\n\nOwner: PM\n\nRisk 2: Users ignore nudges\n\nMitigation \u2013 cap at three\n\nOwner(s): Eng lead",
+        ):
+            gaps = pr.risk_gaps(pr.Spec(top + text).lines)
+            self.assertEqual([(g["risk"], g["missing"]) for g in gaps], [("Outage", ["a way to spot it"]), ("Users ignore nudges", ["a way to spot it"])], text)
+        self.assertEqual(self.missing("## Risks\n- Outage. Mitigation: retry. Owners: TBD"), ["so"])
+        self.assertEqual(pr.review(top)["title"], "KYC Recovery PRD")
+
+    def test_roles_are_quoted_back_not_called_missing(self):
+        owner = next(b for b in pr.review("KYC PRD\n\nOwners: PM / Eng lead\n")["burns"] if b["id"] == "owner")
+        self.assertIn("PM / Eng lead", owner["roast"])
+
+    def test_goal_without_the_word_goal(self):
+        self.assertNotIn("metric", ids("Success metrics\nKYC completion: 75%"))
+        self.assertNotIn("metric", ids("KYC completion 62% \u2192 75%"))
+        self.assertIn("metric", ids("Non-goals\nA 20% discount"))
+
     def test_mitigation_burn(self):
         self.assertIn("mitigation", ids(BEFORE))
         self.assertNotIn("mitigation", ids("We add a chair."))  # no risks listed is its own roast

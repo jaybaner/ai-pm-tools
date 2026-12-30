@@ -24,6 +24,8 @@ SPECS = [p.read_text(encoding="utf-8") for p in sorted((ROOT / "examples/prd-roa
     "Risks\n\n\u2022 Stale\n\u2022 Slow\n\nTimeline\n\n\u2022 May", "**Risks:** it\u2019s stale. Nobody owns it",
     "## Risks\nOwner for all of these: Sam\n" + "- A very long risk about many things that goes on well past the sixty letters allowed\n  - Fallback: TBD\n" * 7 + "- Slow. We check daily",
     "## What could go wrong\n\nIt breaks.\nWe pause it.\n\nIt is slow; owner Sam. No alerts.", "## Risks\n",
+    "KYC PRD\n\nOwners: PM / Eng lead\n\nSuccess metrics\nCompletion 62% \u2192 75%\n\nRisks\nRisk\tMitigation\tOwner\nOutage\tretry\tPM\nUsers ignore nudges\tcap\tTBD\n\nTimeline\nMay",
+    "6. Risks\nRisk 1: Outage\nMitigation: retry\nOwner(s): PM\nRisk 2 \u2013 Nudges\nIf errors go over 5% we roll back\n7. Timeline\nMay",
     "1. Context\r\nChatbot answers. Fallback: a human agent.\r\n**Non-goals**\r\nRobust, seamless.",
     "Owner: PM", "Owner: TBD, Target: Q3", "**Owner:** Sam Lee (PM)", "Owner: @sam", "Owner: ?", "Owner:", "Owner: Onboarding team", "Owner: \u00c9lodie", "Owner: <b>PM</b>",
     "Eng lead: reviews the queue", "| Owner | Sam |\n|---|---|\n| Date | 5 May |", "| Risk | Owner |\n|---|---|\n| Users leave | PM |\n| Bad match | Eng lead |",
