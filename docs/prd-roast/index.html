@@ -96,18 +96,24 @@ const AI = /\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|generat
 // The mitigation check. These patterns come from prd_roast.py.
 const RISK_HEAD = /(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem/i;
 const MITIGATION_HEAD = /mitigat|contingenc|monitoring/i;
-const OTHER_HEAD = /^(?:the )?(?:problem|goal|user|audience|customer|non-?goal|out of scope|scope|timeline|milestone|metric|success|requirement|solution|appendix|launch|open question|dependenc|overview|background|what we|who |when |how |next step|rollout|pricing|design|assumption)/i;
-const EMPTY = /(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action)\s*[:=]\s*(?:(?:tbd|tbc|todo|none|n\/a|unknown|unassigned|nobody|\?+|-+)(?![A-Za-z])|(?=$|[|;,.]|(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action)\s*[:=]))/gi;
+const RISK_LINE = /^(?:\d+[.)]?\s*)?(?:[a-z]+ )?risks?(?:\s*(?:and|&|\/|,|\+)\s*[a-z ]+)?\s*:?$/i;
+const OTHER_HEAD = /^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|\/|,)\s*.*)?\s*:?$/i;
+const GOAL_HEAD = /^(?:\d+[.)]?\s*)?(?!non)(?:[a-z]+ )?(?:metrics?|success|goals?|targets?|kpis?|objectives?|okrs?)(?: (?:metrics?|criteria|measures?))?(?:\s*(?:and|&|\/|,)\s*[a-z ]+)?\s*:?$/i;
+const ARROW = /\d[\d.,]*\s*%?\s*(?:→|->|=>)\s*[$€£]?\d/i;
+const FIELD = /^\s*(?:(?:[-*+•●▪–]|\d+[.)])\s+)?(?:\*\*|__)?(?:risk )?(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action|impact|likelihood|severity|probability)(?:s|\(s\))?(?:\*\*|__)?(?:\s*[:=]|\s+[–—-](?=\s))\s*/i;
+const NUMBERED = /^\s*(?:(?:[-*+•●▪–]|\d+[.)])\s+)?(?:\*\*|__)?risk\s*#?\d+(?!\d)/i;
+const CARRIES_ON = /^\s*(?:we|if|mitigat|fallback|owned|owner|detect|monitor|pm |then)/i;
+const EMPTY = /(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action|impact|likelihood|severity|probability)(?:s|\(s\))?(?:\s*[:=]|\s+[–—-](?=\s))\s*(?:(?:tbd|tbc|todo|none|n\/a|unknown|unassigned|nobody|\?+|-+)(?![A-Za-z])|(?=$|[|;,.]|(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action|impact|likelihood|severity|probability)(?:s|\(s\))?\s*[:=]))/gi;
 const NEGATED = /\b(?:no|without|missing|lacks?)\s+(?:[A-Za-z-]+\s+){0,2}[A-Za-z-]+|\b(?:not|never|nobody|no one)\s+(?:yet |currently |being |be )*[A-Za-z-]+/gi;
-const SPOT = /\b(?:monitor|dashboard|threshold|audit|early warning|metric|alert(?! fatigue)|track(?:s|ed)?\b|detection|(?:detected|measured) (?:by|with|when|via|weekly|daily)|(?:signal|trigger)\s*:|we(?:'ll| will)? (?:check|review|watch|sample|notice|test|detect|measure|track)\b|(?:check|review|sample)s? (?:\d|every|each|weekly|daily|monthly)|(?:weekly|daily|monthly) (?:check|review|report)|how we(?:'ll| will)? (?:notice|know|spot))/i;
+const SPOT = /\b(?:monitor|dashboard|threshold|audit|early warning|metric|alert(?! fatigue)|track(?:s|ed)?\b|detection|(?:detected|measured) (?:by|with|when|via|weekly|daily)|(?:signal|trigger)\s*:|we(?:'ll| will)? (?:check|review|watch|sample|notice|test|detect|measure|track)\b|(?:check|review|sample)s? (?:\d|every|each|weekly|daily|monthly)|(?:weekly|daily|monthly) (?:check|review|report)|if [^.;]*(?:exceeds?|above|below|under|over|falls? to) \d|how we(?:'ll| will)? (?:notice|know|spot))/i;
 const CATCH = /\b(?:fall(?:s|ing)?[ -]?back|roll(?:s|ed|ing)?[ -]?back|revert|mitigat|contingenc|containment|kill switch|feature flag|(?:response|plan|action)\s*:|we(?:'ll| will)? (?:pause|stop|switch|disable|hide|contain|escalate)\b|(?:switch|turn)(?:s|ed)? (?:it |them |this )?(?:back|off)|pause the|by hand|manual(?:ly)? (?:review|process|reply|replies|handling|approval)|escalat|back-?up plan|if (?:it|this|that)\b[^.]*\bwe\b)/i;
-const OWNER = /\b(?:owner|dri|responsible|accountable|lead|assignee)(?: (?:for|of) [a-z ]{1,30})?\s*[:=]\s*\S|\b(?:owned by|assigned to)\s+\S|\b[a-z]+ (?:owns|is responsible for|is accountable for)\b|(?:^|\s)@[a-z]/i;
-const OWNER_NAME = /\b[Oo]wner\s+(?:is\s+)?[A-Z][a-z]/;
+const OWNER = /\b(?:owner|dri|responsible|accountable|lead|assignee)(?:s|\(s\))?(?: (?:for|of) [a-z ]{1,30})?(?:\s*[:=]|\s+[–—-](?=\s))\s*\S|\b(?:owned by|assigned to)\s+\S|\b[a-z]+ (?:owns|is responsible for|is accountable for|to own)\b|(?:^|\s)@[a-z]|[(\[](?:pm|eng|engineering|product|design|ops|legal|compliance)(?: lead| manager)?[)\]]/i;
+const OWNER_NAME = /\b[Oo]wner\s+(?:is\s+)?[A-Z]/;
 const BULLET = /^\s*(?:[-*+•●▪–]|\d+[.)])\s+/;
 const NEEDS = ['a way to spot it', 'a fallback', 'an owner'];
 
 // The name check: "Owner: Sam" passes, "Owner: PM" and "Owner: TBD" do not. Same as prd_roast.py.
-const NAME_LABEL = '(?<![A-Za-z])(?:owner|dri|author|lead|pm)s?(?![A-Za-z])';
+const NAME_LABEL = String.raw`(?<![A-Za-z])(?:owner|dri|author|lead|pm)(?:s(?![A-Za-z])|\(s\)|(?![A-Za-z]))`;
 const NOT_A_NAME = new Set("pm po tpm apm product program project manager management eng engineering engineer engineers lead leads head of the team teams tech technical design designer ux ops operations qa data science scientist analyst analytics legal compliance risk fraud support marketing sales security finance business growth platform mobile ios android web infra research ml ai staff senior junior principal chief officer director vp ceo cto cpo coo cfo ciso backend frontend developer developers dev devs on-call oncall squad department dept group customer success owner owners author dri stakeholder stakeholders vendor both shared everyone someone and or tbd tbc todo none n/a na unknown unassigned nobody pending open vacant hiring role name due target date status draft version".split(' '));
 const BLANK = new Set("tbd tbc todo none n/a na unknown unassigned nobody pending open vacant name".split(' '));
 const GROUP = new Set("team teams squad department dept group lead leads manager head director engineer officer owner".split(' '));
@@ -142,7 +148,7 @@ function ownerValues(lines) {
       continue;
     }
     column = null;
-    for (const m of l.matchAll(new RegExp(NAME_LABEL + '\\s*[:|=]\\s*', 'gi')))
+    for (const m of l.matchAll(new RegExp(`${NAME_LABEL}\\s*[:|=]\\s*|^[^A-Za-z0-9_]*${NAME_LABEL}\\s+[–—-]\\s+`, 'gi')))
       found.push([i, l.slice(m.index + m[0].length).split(/[.;|]|\s[^\s:]+:/)[0].trim()]);
   }
   return found;
@@ -152,20 +158,24 @@ const join = xs => xs.length === 1 ? xs[0] : xs.slice(0, -1).join(', ') + ' and 
 function riskItems(lines) {
   let level = null;
   const headed = lines.some(l => /^\s*#+\s/.test(l) && RISK_HEAD.test(l));
+  const bare = l => [...l.trim()].length <= 40 && RISK_LINE.test(l.replace(/[*_]/g, '').trim());
+  const lined = !headed && lines.some(bare), first = lines.findIndex(l => l.trim()) + 1;
   const body = [];
   for (const [k, l] of lines.entries()) {
     const i = k + 1, h = l.match(/^\s*(#+)\s+(.*)$/);
-    const name = (h ? h[2] : l).replace(/[*_#]/g, '').trim();
-    const plain = !h && [...name].length <= 40 && !BULLET.test(l) && !/[.|]/.test(name);
+    const name = (h ? h[2] : l).replace(/[*_#]/g, '').trim(), small = [...name].length <= 40;
+    const plain = !h && small && !BULLET.test(l) && !/[.|]/.test(name);
     const label = !h && !BULLET.test(l) ? l.match(/^\s*(?:\*\*)?([^.:|*]{0,40}):(?:\*\*)?\s*(.*)$/) : null;
     if (level === null) {
-      if (h && RISK_HEAD.test(name)) level = h[1].length;
-      else if (label && !headed && RISK_HEAD.test(label[1])) { level = 0; body.push([i, label[2]]); }
-      else if (plain && !headed && RISK_HEAD.test(name)) level = 0;
+      if (h || headed || lined) {
+        if (h && RISK_HEAD.test(name)) level = h[1].length;
+        else if (lined && bare(l)) level = 0;
+      } else if (label && RISK_HEAD.test(label[1])) { level = 0; body.push([i, label[2]]); }
+      else if (plain && i !== first && RISK_HEAD.test(name)) level = 0;
       continue;
     }
     if (h && (level === 0 || h[1].length <= level) && !MITIGATION_HEAD.test(name)) break;
-    if (plain && OTHER_HEAD.test(name) && name.split(/\s+/).length <= 6) break;
+    if (!h && small && OTHER_HEAD.test(name) && !MITIGATION_HEAD.test(name)) break;
     body.push([i, l]);
   }
   const isHead = l => /^\s*#+\s/.test(l), row = l => l.trim().startsWith('|');
@@ -183,16 +193,19 @@ function riskItems(lines) {
   }
   const pad = l => l.length - l.trimStart().length;
   const indent = Math.min(...body.filter(([, l]) => BULLET.test(l)).map(([, l]) => pad(l)));
-  let gap = true, sharing = false;
+  let gap = true, sharing = false, before = '';
   for (const [i, l] of body) {
     if (!l.trim()) { gap = true; continue; }
-    const begins = kind === 'head' ? isHead(l) : kind === 'bullet' ? BULLET.test(l) && pad(l) === indent : gap;
-    gap = false;
+    let begins = kind === 'head' ? isHead(l) : kind === 'bullet' ? BULLET.test(l) && pad(l) === indent :
+      gap || (/^[A-Z0-9]/.test(l.trim()) && (/[.!?]$/.test(before) || [...before].length < 60) && !CARRIES_ON.test(l));
+    gap = false; before = l.trim();
+    const field = kind !== 'head' && items.length > 0 && FIELD.test(l);  // "Mitigation: ..." belongs to the risk above it
+    if (kind !== 'head') begins = !field && (begins || NUMBERED.test(l));
     if (isHead(l) && MITIGATION_HEAD.test(l)) sharing = true;
     else if (kind === 'head' && begins) sharing = false;
     if (sharing) shared.push(l);
     else if (begins) { const clean = l.replace(BULLET, '').replace(/^[\s#]+/, '').trim(); items.push([i, clean, clean]); }
-    else if (items.length) items[items.length - 1][2] += ' ' + l.replace(BULLET, '').trim();
+    else if (items.length) items[items.length - 1][2] += (field ? ' ; ' : ' ') + l.replace(BULLET, '').trim();
     else shared.push(l);
   }
   return [items, shared.join(' ')];
@@ -203,7 +216,7 @@ function riskGaps(lines) {
   return items.map(([line, name, text]) => {
     const t = `${text} ; ${shared}`.replace(/[*_]/g, '').replace(/’/g, "'").replace(EMPTY, ' ').replace(NEGATED, ' ');
     const have = [SPOT.test(t), CATCH.test(t), OWNER.test(t) || OWNER_NAME.test(t)];
-    const plain = name.replace(/[*_]/g, '');
+    const plain = name.replace(/[*_]/g, '').replace(/^risk\s*#?\d*\s*[:.)–—-]\s*(?=\S)/i, '');
     const risk = [...(plain.split(/[.:;](?:\s|$)/)[0].trim() || plain.trim())];
     return { line, risk: risk.length > 60 ? risk.slice(0, 59).join('').trimEnd() + '…' : risk.join(''), missing: NEEDS.filter((_, k) => !have[k]) };
   });
@@ -221,12 +234,17 @@ function review(text) {
   let fenced = false;
   const lines = text.split(/\r\n|\r|\n/).map(l => {
     if (l.trimStart().startsWith('```')) { fenced = !fenced; return ''; }
-    return fenced ? '' : l.replace(/`[^`]*`|https?:\/\/\S+/g, ' ');
+    const text = fenced ? '' : l.replace(/`[^`]*`|https?:\/\/\S+/g, ' ');
+    const cells = text.replace(BULLET, '').trim();
+    // a table pasted from a doc arrives with tabs between its cells
+    return cells.includes('\t') ? `| ${cells.replace(/\s*\t\s*/g, ' | ')} |` : text;
   });
   const all = lines.join('\n');
   const n = (all.match(/[A-Za-z][\w'-]*/g) || []).length;
-  const first = lines.find(l => l.startsWith('# '));
-  const title = first ? first.replace(/^[# ]+/, '').trim() : 'Untitled spec';
+  const head = lines.find(l => l.startsWith('# ')), first = lines.find(l => l.trim()) || '';
+  const name = first.replace(/[*_#]/g, '').trim();
+  const named = name && [...name].length <= 80 && !/[.|]$/.test(name) && !BULLET.test(first) && !new RegExp(NAME_LABEL + '\\s*:', 'i').test(name);
+  const title = head ? head.replace(/^[# ]+/, '').trim() : named ? name : 'Untitled spec';
   const find = rx => { const i = lines.findIndex(l => rx.test(l)); return i < 0 ? null : i + 1; };
   const section = rx => find(new RegExp(`^\\s*(?:#+\\s*|\\*\\*\\s*|[-*]\\s+\\**)?(?:\\d+[.)]\\s*)?[^.:\\n]{0,30}(?:${rx})`, 'i')) !== null;
   const hits = terms => {
@@ -238,7 +256,13 @@ function review(text) {
   const burns = [], wins = [];
   const burn = (id, cost, line, roast, fix) => burns.push({ id, cost, line, roast, fix });
 
-  const m = lines.findIndex(l => METRIC.test(l) && METRIC_WORD.test(l)) + 1;
+  let goals = false;
+  const m = lines.findIndex(l => {
+    const name = l.replace(/[*_#]/g, '').trim(), small = [...name].length <= 40;
+    if (small && GOAL_HEAD.test(name)) goals = true;
+    else if (/^\s*#+\s/.test(l) || small && (OTHER_HEAD.test(name) || RISK_LINE.test(name))) goals = false;
+    return ARROW.test(l) || METRIC.test(l) && (goals || METRIC_WORD.test(l));
+  }) + 1;
   if (m) wins.push(`It has a goal with a number in it (line ${m}).`);
   else burn('metric', 18, null, 'Success is undefined, so this project cannot fail. Clever.', 'Add one number you will move, from what to what, and by when.');
   if (section("problem|pain|why now|background|opportunity|context")) wins.push('It says what the problem is.');
