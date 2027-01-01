@@ -22,6 +22,7 @@ Roast the document, never the person who wrote it.
    - **Strong:** people did something, such as paid, signed or came back. Or a named study with numbers.
    - **Weak:** people said something, or the number has no source. Interest in a feature is not willingness to pay.
    - **Missing:** a claim with nothing behind it, or no claim at all. "We think" is missing.
+   Ask what this problem was chosen over. If the spec does not say, ask the author; do not guess.
    Check that the evidence is about that claim and not a nearby one, and look for lines elsewhere in the spec that
    contradict it. If the script says evidence is missing and you can quote some, say the script was wrong.
 5. Reply with the grade, the roasts and one plain fix for each. Say what is good about it too.
