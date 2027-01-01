@@ -224,35 +224,45 @@ function riskGaps(lines) {
 
 // The business check and the adoption check. These patterns come from prd_roast.py.
 const NOT_PLANNED = /non-?goals?|out of scope|not doing|won't do|not in scope|open questions?/i;
+const FOUND_HEAD = /^(?:\d+[.)]\s*)?(?:[a-z]+ ){0,2}(?:research|findings|insights|pain points|validation)(?: [a-z]+)?$/i;
 const NOT_DECIDED = /(?<![A-Za-z])(?:tbd|tbc|todo|unknown|unclear|undecided|unsure|to be (?:decided|confirmed|defined|agreed)|figure out|(?:don't|do not|haven't|have not|cannot|can't|nobody has|no one has) (?:yet )?(?:know|decided|agreed|set|priced|estimated|asked|worked|tested|spoken|talked))(?![A-Za-z])|\?\s*$|\?\?|:\s*(?:none|nothing|nobody|no one|n\/a|no|-+)(?![A-Za-z-])/i;
 const MONEY = /(?:[$€£₹]\s?\d|\b(?:aed|usd|eur|gbp|inr|sar|rs\.?)\s?\d|\d[\d,.]*\s?(?:k|m)?\s?(?:aed|usd|eur|gbp|inr|sar|dollars?|euros?|pounds?|dirhams?|rupees?|cents?)\b)/i;
-const PAYER = /\b(?:who (?:pays|is paying|will pay|buys)(?: for (?:it|this))?|payers?|(?:economic )?buyers?|budget (?:owners?|holders?)|paying customers?)\s*(?::|=|\bis\b|\bare\b|[–—-]\s)\s*[A-Za-z]|\b(?:paid for by|funded by|billed to|charged to|comes out of|out of the [a-z ]{2,30}budget|(?:sell|sold) (?:it |this )?to|we(?:'ll| will)? (?:charge|bill|invoice))\b|(?:^|[^A-Za-z-])(?!(?:who|and|or|to|not|nobody) )[a-z-]+ (?:already |now |will |would )?(?:pays?|paid)(?= (?:us|for (?:it|this|the|a)|extra|monthly|yearly|annually|per|an?|nothing|up to|about|around|between)\b| [$€£₹\d]| (?:aed|usd|eur|gbp|inr|sar)\b|\s*[.,;:]|\s*$)/i;
+const PAYER = /\b(?:who (?:pays|is paying|will pay|buys)(?: for (?:it|this))?|payers?|(?:economic )?buyers?|budget (?:owners?|holders?)|paying customers?)\s*(?::|=|\bis\b|\bare\b|[–—-]\s)\s*[A-Za-z]|\b(?:paid for by|funded by|billed to|charged to|comes out of|out of the [a-z ]{2,30}budget|(?:sell|sold) (?:it |this )?to|we(?:'ll| will)? (?:charge|bill|invoice))\b|(?:^|[^A-Za-z-])(?!(?:who|and|or|to|not|nobody) )[a-z-]+ (?:already |now |will |would )?(?:pays?|paid)(?= (?:us|for (?:it|this|the|a)|extra|monthly|yearly|annually|per|an?|nothing|up to|about|around|between)\b| [$€£₹\d]| (?:aed|usd|eur|gbp|inr|sar)\b)/i;
 const FREE = /\bfree (?:for|with|tier|plan|of charge|to use)\b|\bincluded in (?:the|their|every|all|our)\b[^.;]*\b(?:plan|price|subscription)|\bno (?:extra |added )?charge\b/i;
 const PRICE = /\b(?:pric(?:e|es|ed|ing)|pays?|paid|charg(?:e|es|ed|ing)|fees?|subscriptions?|tiers?|per (?:seat|licen[cs]e)|how much (?:they|people|customers) pay|sells? for)\b/i;
-const SHARE = /\d\s?%\s(?:fee|commission|take rate|of (?:each|every|the))\b|\b(?:fee|commission|take rate)\s*(?:of|is|:)\s*\d/i;
+const SHARE = /\d\s?%\s(?:fee|commission|take rate|of (?:each|every|the))\b|\b(?:fees?|commissions?|take rate)\s*(?:of|is|are|:)\s*\d/i;
 const TODAY = /\b(?:today|currently|right now|at the moment|existing (?:tool|process|solution|workflow|way|product)s?|status quo|work-?arounds?|alternatives?|competitors?|competition|competing|incumbents?|instead of|(?:switch|move|moving|switching) (?:away )?from|replac(?:e|es|ing) (?:their|the|a|an|our)|by hand|manually|spreadsheets?|cop(?:y|ies|ying)[ -]and[ -]past(?:e|es|ing))\b/i;
 const BUILD = /\b(?:build|builds|building|built|develop(?:ment|ing)?|effort|up-?front|one-?off|engineers?|engineering|developers?|devs?|ftes?|headcount|person-(?:days?|weeks?|months?))\b/i;
 const EFFORT = /(?:[$€£₹]\s?\d|\b(?:aed|usd|eur|gbp|inr|sar|rs\.?)\s?\d|\d[\d,.]*\s?(?:k|m)?\s?(?:aed|usd|eur|gbp|inr|sar|dollars?|euros?|pounds?|dirhams?|rupees?|cents?)\b)|\b(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)[ -](?:(?:full-time|senior|backend|frontend|software|product) )?(?:engineers?|developers?|devs?|designers?|people|ftes?|sprints?|person-(?:days?|weeks?|months?)|weeks?|months?)\b/i;
 const RUN = /\b(?:run|runs|running|operat(?:e|es|ing|ions?|ional)|hosting|infra|infrastructure|inference|api|tokens?|cloud|maintenance|maintain|ongoing|opex)\b/i;
-const WANTED = /\b(?:pre-?orders?|pre-?ordered|wait-?list|letters? of intent|lois?|signed (?:up|a|an)|already pay|asked (?:us )?for|requested|said (?:they|yes)|willing(?:ness)? to pay|paying pilot|pilot(?:s|ed)|in (?:the|our) (?:pilot|beta))\b/i;
-const STUDIED = /\b(?:interview(?:s|ed)?|survey(?:s|ed)?|pilot|beta|usability tests?|user research|customer calls|support tickets|analytics|we (?:asked|spoke|talked|measured|tested|analy[sz]ed|looked at|counted|tried)|told us|(?:in|from) (?:our|a|the) [^.;]{0,30}(?:data|sample|study|logs|experiment|test)|a\/b test)\b|\b(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve) (?:of|out of) (?:the |our )?(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b|\b(?:evidence|source|proof)\s*:\s*[A-Za-z0-9]/i;
-const WANTS = /\b(?:wants?|wanted|pay|paid|buy|bought|would use|uses? it|used it|keep using|asked|requests?|prefer(?:s|red)?|chose|choose|signed|yes|demand|top request)\b/i;
-const PLANNED = /\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|^\s*(?:[-*]\s*)?(?:run|do|conduct|plan) /i;
+const SOME = /\b(?:\d[\d.,]*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|dozens?|hundreds|half)\b/i;
+const DID = /\b(?:pre-?(?:paid|ordered|orders?)|(?:wait|waiting)[ -]?list|letters? of intent|lois?|deposits?|signed|sign-?ups|renewed|renewals?|re-?ordered|joined|subscribed|clicked|upvoted|votes|upvotes|requested|requests for|most[ -]requested|(?:ask|asks|asked|asking|begged) (?:us )?for|bought|purchased|already pay|\d+\s?% (?:of )?(?:[a-z-]+ ){0,3}?(?:want|prefer|would (?:pay|buy|use|switch))|paying (?:customers?|users?|pilots?)|paid (?:for|us|up)|offered to pay|came back|come back|still us(?:e|ing)|kept using|keep using|switched|chose|said yes|lost [^.;]{0,20}(?:deals?|sales|customers?)|deals? lost|(?:reason|why) (?:for leaving|they (?:left|leave|cancel(?:led)?))|(?:built|hacked together|made) their own)\b/i;
+const STUDIED = /\b(?:interview(?:s|ed|ees?)?|survey(?:s|ed)?|respondents|pilot|beta|testers?|usability tests?|user research|customer calls|trial|we (?:asked|spoke|talked|tested|showed|called|visited|met)|told us|experiment|fake[ -]door|smoke test|concierge|a\/b test)\b|\b(?:\d[\d.,]*\s?%?|(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)) (?:of|out of|in) (?:the |our |all |every )?(?:\d|(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b)|\b(?:evidence|proof)\s*:/i;
+const ACTED = /\b(?:said|told|asked|wanted|agreed|offered|tried|applied|signed|upgraded|extended|renewed|bought|sold|paid|prepaid|left|kept|chose|picked|preferred|switched|joined|registered|enrolled|downloaded|clicked|visited|complained|cancell?ed|churned|returned|came|completed|finished|used (?:it|this|the)|voted|backed|pledged|raised|logged|reported|flagged|ordered|booked|reserved|donated|subscribed|replied|responded|confirmed|requested|invited|shared|recommended|rated|committed|mentioned|named|described|admitted|stayed|converted|opted|spent|hired|begged|wrote|emailed|queued|showed up|turned up)\b/i;
+const CROWD = /(?:\d[\d.,]*\s?%?|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|dozens?|hundreds|half|a (?:third|quarter)))\s+(?:of\s+)?(?:(?:the|our|all|every|those|them)\s+)?(?:[A-Za-z-]+\s+){0,3}?(?:[A-Za-z-]+s|people)\b|\b\d+\s?%|\b\d+ (?:had|have|said|asked|wanted|signed|paid|agreed|tried|booked|bought|left|kept|chose)\b/i;
+const MEASURED = /\b(?:was|were|rose|fell|grew|went|had)\b/i;
+const OURSELVES = /\b(?:stakeholders?|vendors?|engineers|developers|designers|suppliers|(?:our|the) team|bugs?|issues?|servers?|(?:shown|sent|visible|available|displayed) to|(?:we|team) (?:fixed|shipped|migrated|released|interviewed \d+ (?:candidates|agencies)))\b/i;
+const WANTS = /\b(?:wants?|wanted|pay|paid|buy|switch|would (?:use|pay|buy|switch|choose|recommend)|uses? it|used it|prefer(?:s|red)?|chosen?|yes|need(?:s|ed)?)\b/i;
+const GUESS = /\b(?:we|i|ceo|team|pm|sales) (?:all )?(?:think|thinks|believe|believes|assume|assumes|guess|expect|expects|hope|hopes|feel|feels)\b|\b(?:assum(?:e|ed|es|ing|ptions?)|hypothes[ie]s|gut feel(?:ing)?|obviously|surely|must|should|prove|validate|forecast|projected|after launch|lets?|can|ask if|(?:see|check|find out|learn) (?:if|whether)|good looks like)\b|(?:^|: )(?:when|once|if) |^(?![^:]*\b(?:problem|research|evidence|findings)\b)[^:]{0,40}\b(?:goals?|targets?|success|metrics?|kpis?|objectives?|requirements?|what we will build|solution|features?)\b[^:]{0,40}:/i;
+const NOBODY = /(?<![\d.,])0 (?:of|out of|in|people|users|customers)\b|\b(?:zero|none|nobody|no one|nothing)\b|\bno (?:[a-z]+ ){1,2}(?:has|have|had|said|asked|would|wanted)\b|\b(?:would not|wouldn't|did not want|didn't want|don't want|do not want|refused)\b|\bonly (?:\d|an?\b|one|two|a few)/i;
+const PLANNED = /\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|(?:^|: )\s*(?:[-*]\s*)?(?:run|do|conduct|plan|send|ask|find|recruit|talk to|speak to|(?:interview|survey|call|pilot with) (?:\d|at least|some)) |\b(?:pilot|beta|trial|test|survey) (?:starts|begins|runs|will)\b/i;
 const SPREAD = /\b(?:launch(?:es|ed|ing)?|roll(?:s|ed|ing)?[ -]?out|announc(?:e|es|ed|ing|ement)|reach(?:es)?|market(?:ing)?|promot(?:e|es|ed|ing|ion)|distribut(?:e|es|ion)|channels?|gtm|acquisition|acquire|sell|sold|invit(?:e|es|ed|ing)|tell|hear|find|discover|adoption|email (?:all|every|each|the|our)|contact)\b/i;
 const CHANNEL = /\b(?:e-?mails?|newsletters?|in-app|in-product|banners?|app store|play store|marketplaces?|sales|account managers?|customer success|partners?|resellers?|seo|search ads?|ads|advert(?:s|ising)|social media|linkedin|instagram|tiktok|youtube|facebook|whatsapp|sms|webinars?|communit(?:y|ies)|forums?|referrals?|word of mouth|outbound|cold calls?|push notifications?|website|landing pages?|blog|product hunt|slack|teams channel|events?|conferences?|influencers?|existing customers|app update|home ?page|dashboard)\b/i;
 const ADOPT = /\b(?:adopt(?:s|ed|ion|ing)?|activat(?:e|es|ed|ion)|active|us(?:e|es|ed|ing) (?:it|this|the)|usage|uptake|sign-?ups?|sign up|retention|retained?|wau|dau|mau|opt(?:ed|s)?[ -]in|turn(?:s|ed)? it on|tr(?:y|ies|ied) it|installs?|come back)\b/i;
 const TACTIC = /\b(?:onboarding (?:call|email|session|checklist)s?|tutorials?|walk-?throughs?|demos?|training|webinars?|templates?|tooltips?|nudges?|reminders?|free trials?|trial|incentives?|discounts?|referrals?|champions?|on by default|default(?:s)? (?:to )?on|pre-?filled|sample data|office hours|help (?:cent(?:er|re)|article|page)s?|product tour|quick[ -]start|follow(?:s|ing)?[ -]?up|call (?:each|every|the first)|we(?:'ll| will)? (?:set (?:it|them) up|walk|teach|train|sit with|call)|invite a|in-app (?:guide|message|tip|prompt)s?)\b/i;
 const BUSINESS = ['who pays', 'how much they pay', 'what people use today', 'what it costs to build and run', 'evidence that people want it'];
+const EXAMPLE = 'Evidence means something people did or said, with a number, such as "9 of 12 owners said they would pay".';
 const ADOPTION = ['how people find out about it', 'what good adoption looks like, with a number', 'what gets people to start using it'];
 
 function facts(lines) {
   const out = [];
   let heading = '', skip = null, columns = null;
   for (const [n, raw] of lines.entries()) {
-    const i = n + 1, l = raw.replace(/[*`]|__/g, '').replace(/’/g, "'").trim();
+    const i = n + 1, l = raw.replace(/[*`]|__/g, '').replace(/’/g, "'").trim().replace(/\[[^\]]{3,}\](?!\()/g, ' ').trim();  // "[add a quote here]" is a blank in a template
     if (!l) continue;
-    const h = l.match(/^(#+)\s+(.*)$/), name = (h ? h[2] : l).trim().replace(/[:?]+$/, '').trim();
-    if (h || ([...name].length <= 40 && !name.includes(':') && !BULLET.test(l) && [OTHER_HEAD, RISK_LINE, GOAL_HEAD, new RegExp(NOT_PLANNED.source + '$', 'i')].some(rx => rx.test(name)))) {
+    const h = l.match(/^(#+)\s+(.*)$/);
+    const name = (h ? h[2] : l).trim().replace(/[:?]+$/, '').trim().replace(/^(?:(?:step|phase|part|section) )?\d+(?:\.\d+)*[.):]?\s+/i, '');  // a section number is not a count
+    if (h || /^appendi(?:x|ces)\b/i.test(name) || ([...name].length <= 40 && !name.includes(':') && (/^[0-9]/.test(l) || !BULLET.test(l)) && [OTHER_HEAD, RISK_LINE, GOAL_HEAD, FOUND_HEAD, new RegExp(NOT_PLANNED.source + '$', 'i')].some(rx => rx.test(name)))) {
       const depth = h ? h[1].length : 1;
       if (skip === null || depth <= skip) skip = NOT_PLANNED.test(name) || RISK_HEAD.test(name) ? depth : null;
       heading = name; columns = null;
@@ -277,11 +287,14 @@ function facts(lines) {
   return out.filter(([, t]) => !NOT_DECIDED.test(t) && !new RegExp(`^(?:${NOT_PLANNED.source})\\s*:`, 'i').test(t));
 }
 
+// something people did or said, with a number. Plans, guesses, features and targets do not count
+const isEvidence = t => SOME.test(t.replace(new RegExp(MONEY.source, 'gi'), ' ')) && (DID.test(t) || ACTED.test(t) && CROWD.test(t) || STUDIED.test(t) && (WANTS.test(t) || ACTED.test(t) || MEASURED.test(t))) && !(PLANNED.test(t) || GUESS.test(t) || NOBODY.test(t) || OURSELVES.test(t));
+
 function business(said) {
   const first = test => { const f = said.find(([, t, full]) => test(t, full)); return f ? f[0] : null; };
   const build = first(t => BUILD.test(t) && EFFORT.test(t)), run = first(t => RUN.test(t) && MONEY.test(t));
   const found = [first(t => PAYER.test(t)), first((t, f) => FREE.test(f) || SHARE.test(t) || PRICE.test(t) && MONEY.test(t)), first(t => TODAY.test(t)),
-    build && run && Math.min(build, run), first(t => (WANTED.test(t) || STUDIED.test(t) && WANTS.test(t)) && !PLANNED.test(t))];
+    build && run && Math.min(build, run), first((t, f) => isEvidence(f))];
   const names = [...BUSINESS];
   if (build && !run) names[3] = 'what it costs to run';
   else if (run && !build) names[3] = 'what it costs to build';
@@ -364,6 +377,7 @@ function review(text) {
   // would anybody pay for it, and how would they start using it?
   const said = facts(lines).map(([i, t]) => [i, t.replace(NEGATED, ' '), t]);
   const [money, moneyNotes] = splitUp(business(said)), [use, useNotes] = splitUp(adoption(said));
+  if (money.includes(BUSINESS[4])) moneyNotes.splice(1, 0, EXAMPLE);
   if (money.length) {
     const k = money.length;
     burn('business', 3 * k, null, k === 5 ? "It never says who would pay for this, or why. Building it is cheap now. Building the wrong thing still isn't." :
