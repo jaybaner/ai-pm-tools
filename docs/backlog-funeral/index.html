@@ -371,16 +371,21 @@ function run() {
 async function github() {
   const m = $('repo').value.trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[\/?#].*)?$/i);
   if (!m) return say('Type it as owner/repo, such as facebook/react.', true);
-  const name = `${m[1]}/${m[2]}`, days = +$('days').value, ago = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+  let name = `${m[1]}/${m[2]}`;
+  const days = +$('days').value, ago = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
   const ask = async (q, page = 1, size = 100) => {
     const res = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${name} is:issue is:open${q}`)}&sort=updated&order=asc&per_page=${size}&page=${page}`, { headers: { accept: 'application/vnd.github+json' } });
-    if (res.status === 403 || res.status === 429) throw new Error('GitHub allows only a few lookups a minute. Wait a minute and try again.');
+    return answer(res);
+  };
+  const answer = res => {
+    if (res.status === 403 || res.status === 429) throw new Error('GitHub allows only a few lookups at a time. Wait a few minutes and try again.');
     if (res.status === 422 || res.status === 404) throw new Error(`I can't find ${name}. Check the spelling, and that it is public.`);
     if (!res.ok) throw new Error('GitHub did not answer. Try again in a minute.');
     return res.json();
   };
   $('gorepo').disabled = true; say(`Visiting ${name}…`);
   try {
+    name = (await answer(await fetch(`https://api.github.com/repos/${name}`))).full_name;  // search does not follow a renamed repo, this does
     const first = await ask('');
     const total = first.total_count;
     if (!total) throw new Error(`${name} has no open issues. Nothing to bury.`);
