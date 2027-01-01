@@ -23,6 +23,11 @@ uvx --from git+https://github.com/jaybaner/ai-pm-tools prd-roast my-spec.md --ca
 
 It checks for a real goal, a problem, a named user, non-goals, risks, an owner and a date. It also catches buzzwords, hedging, TBDs, AI features with no plan for being wrong, and any risk that lacks a way to spot it, a fallback or a named owner. The roast is about the document, never the author.
 
+Then it asks whether anyone would want the thing:
+
+- **Business case:** who pays, how much, what they use today, what it costs to build and run, and evidence that people want it. A spec with none of these gets a C at best. A spec with no evidence gets a B at best.
+- **Launch and adoption:** how people hear about it, what good adoption looks like as a number, and what gets them to start.
+
 - [Before](examples/prd-roast/before.md): a made-up spec with some good parts and some holes
 - [After](examples/prd-roast/after.md): the same idea, rewritten to get an A
 
@@ -32,7 +37,7 @@ It checks for a real goal, a problem, a named user, non-goals, risks, an owner a
 | `--format md` or `json` | For a pull request comment or a script |
 | `--min 70` | Fails the build if the score is lower |
 
-It matches patterns, so it judges what is written down, not whether the idea is any good. It works on specs in English.
+It matches patterns, so it judges what is written down, not whether the idea is any good. It can see that you gave evidence, not whether the evidence is strong. It works on specs in English.
 
 ## backlog-funeral
 

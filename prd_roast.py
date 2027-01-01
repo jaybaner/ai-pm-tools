@@ -16,7 +16,7 @@ import textwrap
 from html import escape
 from pathlib import Path
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 BUZZ = ["leverage", "seamless", "seamlessly", "delight", "delightful", "synergy", "robust", "best-in-class", "world-class",
         "cutting-edge", "revolutionary", "revolutionize", "game-changing", "game changer", "empower", "holistic", "frictionless",
@@ -34,7 +34,7 @@ AI = re.compile(r"\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|g
 RISK_HEAD = r"(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem"
 MITIGATION_HEAD = r"mitigat|contingenc|monitoring"
 RISK_LINE = r"^(?:\d+[.)]?\s*)?(?:[a-z]+ )?risks?(?:\s*(?:and|&|/|,|\+)\s*[a-z ]+)?\s*:?$"  # a heading with no # in front, as pasted from a doc
-OTHER_HEAD = r"^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|/|,)\s*.*)?\s*:?$"
+OTHER_HEAD = r"^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|business (?:case|model)|commercials?|commercial viability|viability|go-?to-?market(?: plan)?|gtm(?: plan)?|adoption(?: plan)?|costs?(?: to [a-z ]+)?|evidence|alternatives|competition|competitors|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|/|,)\s*.*)?\s*:?$"
 GOAL_HEAD = r"^(?:\d+[.)]?\s*)?(?!non)(?:[a-z]+ )?(?:metrics?|success|goals?|targets?|kpis?|objectives?|okrs?)(?: (?:metrics?|criteria|measures?))?(?:\s*(?:and|&|/|,)\s*[a-z ]+)?\s*:?$"
 ARROW = r"\d[\d.,]*\s*%?\s*(?:→|->|=>)\s*[$€£]?\d"
 SEP = r"(?:\s*[:=]|\s+[–—-](?=\s))\s*"
@@ -99,7 +99,6 @@ def owner_values(lines):
         for m in re.finditer(NAME_LABEL + r"\s*[:|=]\s*|^\W*" + NAME_LABEL + r"\s+[–—-]\s+", l, re.I):
             found.append((i, re.split(r"[.;|]|\s[^\s:]+:", l[m.end():])[0].strip()))
     return found
-
 
 
 def risk_items(lines):
@@ -204,6 +203,107 @@ def risk_gaps(lines):
             short = short[:59].rstrip() + "…"
         out.append({"line": i, "risk": short, "missing": [n for n, h in zip(NEEDS, have) if not h]})
     return out
+
+
+# The business check and the adoption check. Each pattern is tried on one sentence at a time, with its heading in front.
+# Shared, letter for letter, with docs/prd-roast/index.html.
+NOT_PLANNED = r"non-?goals?|out of scope|not doing|won't do|not in scope|open questions?"
+NOT_DECIDED = r"(?<![A-Za-z])(?:tbd|tbc|todo|unknown|unclear|undecided|unsure|to be (?:decided|confirmed|defined|agreed)|figure out|(?:don't|do not|haven't|have not|cannot|can't|nobody has|no one has) (?:yet )?(?:know|decided|agreed|set|priced|estimated|asked|worked|tested|spoken|talked))(?![A-Za-z])|\?\s*$|\?\?|:\s*(?:none|nothing|nobody|no one|n/a|no|-+)(?![A-Za-z-])"
+COUNT = r"(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)"
+MONEY = r"(?:[$€£₹]\s?\d|\b(?:aed|usd|eur|gbp|inr|sar|rs\.?)\s?\d|\d[\d,.]*\s?(?:k|m)?\s?(?:aed|usd|eur|gbp|inr|sar|dollars?|euros?|pounds?|dirhams?|rupees?|cents?)\b)"
+PAYER = r"\b(?:who (?:pays|is paying|will pay|buys)(?: for (?:it|this))?|payers?|(?:economic )?buyers?|budget (?:owners?|holders?)|paying customers?)\s*(?::|=|\bis\b|\bare\b|[–—-]\s)\s*[A-Za-z]|\b(?:paid for by|funded by|billed to|charged to|comes out of|out of the [a-z ]{2,30}budget|(?:sell|sold) (?:it |this )?to|we(?:'ll| will)? (?:charge|bill|invoice))\b|(?:^|[^A-Za-z-])(?!(?:who|and|or|to|not|nobody) )[a-z-]+ (?:already |now |will |would )?(?:pays?|paid)(?= (?:us|for (?:it|this|the|a)|extra|monthly|yearly|annually|per|an?|nothing|up to|about|around|between)\b| [$€£₹\d]| (?:aed|usd|eur|gbp|inr|sar)\b|\s*[.,;:]|\s*$)"
+FREE = r"\bfree (?:for|with|tier|plan|of charge|to use)\b|\bincluded in (?:the|their|every|all|our)\b[^.;]*\b(?:plan|price|subscription)|\bno (?:extra |added )?charge\b"
+PRICE = r"\b(?:pric(?:e|es|ed|ing)|pays?|paid|charg(?:e|es|ed|ing)|fees?|subscriptions?|tiers?|per (?:seat|licen[cs]e)|how much (?:they|people|customers) pay|sells? for)\b"
+SHARE = r"\d\s?%\s(?:fee|commission|take rate|of (?:each|every|the))\b|\b(?:fee|commission|take rate)\s*(?:of|is|:)\s*\d"
+TODAY = r"\b(?:today|currently|right now|at the moment|existing (?:tool|process|solution|workflow|way|product)s?|status quo|work-?arounds?|alternatives?|competitors?|competition|competing|incumbents?|instead of|(?:switch|move|moving|switching) (?:away )?from|replac(?:e|es|ing) (?:their|the|a|an|our)|by hand|manually|spreadsheets?|cop(?:y|ies|ying)[ -]and[ -]past(?:e|es|ing))\b"
+BUILD = r"\b(?:build|builds|building|built|develop(?:ment|ing)?|effort|up-?front|one-?off|engineers?|engineering|developers?|devs?|ftes?|headcount|person-(?:days?|weeks?|months?))\b"
+EFFORT = MONEY + r"|\b" + COUNT + r"[ -](?:(?:full-time|senior|backend|frontend|software|product) )?(?:engineers?|developers?|devs?|designers?|people|ftes?|sprints?|person-(?:days?|weeks?|months?)|weeks?|months?)\b"
+RUN = r"\b(?:run|runs|running|operat(?:e|es|ing|ions?|ional)|hosting|infra|infrastructure|inference|api|tokens?|cloud|maintenance|maintain|ongoing|opex)\b"
+WANTED = r"\b(?:pre-?orders?|pre-?ordered|wait-?list|letters? of intent|lois?|signed (?:up|a|an)|already pay|asked (?:us )?for|requested|said (?:they|yes)|willing(?:ness)? to pay|paying pilot|pilot(?:s|ed)|in (?:the|our) (?:pilot|beta))\b"
+STUDIED = r"\b(?:interview(?:s|ed)?|survey(?:s|ed)?|pilot|beta|usability tests?|user research|customer calls|support tickets|analytics|we (?:asked|spoke|talked|measured|tested|analy[sz]ed|looked at|counted|tried)|told us|(?:in|from) (?:our|a|the) [^.;]{0,30}(?:data|sample|study|logs|experiment|test)|a/b test)\b|\b" + COUNT + r" (?:of|out of) (?:the |our )?" + COUNT + r"\b|\b(?:evidence|source|proof)\s*:\s*[A-Za-z0-9]"
+WANTS = r"\b(?:wants?|wanted|pay|paid|buy|bought|would use|uses? it|used it|keep using|asked|requests?|prefer(?:s|red)?|chose|choose|signed|yes|demand|top request)\b"
+PLANNED = r"\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|^\s*(?:[-*]\s*)?(?:run|do|conduct|plan) "
+SPREAD = r"\b(?:launch(?:es|ed|ing)?|roll(?:s|ed|ing)?[ -]?out|announc(?:e|es|ed|ing|ement)|reach(?:es)?|market(?:ing)?|promot(?:e|es|ed|ing|ion)|distribut(?:e|es|ion)|channels?|gtm|acquisition|acquire|sell|sold|invit(?:e|es|ed|ing)|tell|hear|find|discover|adoption|email (?:all|every|each|the|our)|contact)\b"
+CHANNEL = r"\b(?:e-?mails?|newsletters?|in-app|in-product|banners?|app store|play store|marketplaces?|sales|account managers?|customer success|partners?|resellers?|seo|search ads?|ads|advert(?:s|ising)|social media|linkedin|instagram|tiktok|youtube|facebook|whatsapp|sms|webinars?|communit(?:y|ies)|forums?|referrals?|word of mouth|outbound|cold calls?|push notifications?|website|landing pages?|blog|product hunt|slack|teams channel|events?|conferences?|influencers?|existing customers|app update|home ?page|dashboard)\b"
+ADOPT = r"\b(?:adopt(?:s|ed|ion|ing)?|activat(?:e|es|ed|ion)|active|us(?:e|es|ed|ing) (?:it|this|the)|usage|uptake|sign-?ups?|sign up|retention|retained?|wau|dau|mau|opt(?:ed|s)?[ -]in|turn(?:s|ed)? it on|tr(?:y|ies|ied) it|installs?|come back)\b"
+TACTIC = r"\b(?:onboarding (?:call|email|session|checklist)s?|tutorials?|walk-?throughs?|demos?|training|webinars?|templates?|tooltips?|nudges?|reminders?|free trials?|trial|incentives?|discounts?|referrals?|champions?|on by default|default(?:s)? (?:to )?on|pre-?filled|sample data|office hours|help (?:cent(?:er|re)|article|page)s?|product tour|quick[ -]start|follow(?:s|ing)?[ -]?up|call (?:each|every|the first)|we(?:'ll| will)? (?:set (?:it|them) up|walk|teach|train|sit with|call)|invite a|in-app (?:guide|message|tip|prompt)s?)\b"
+BUSINESS = ["who pays", "how much they pay", "what people use today", "what it costs to build and run", "evidence that people want it"]
+ADOPTION = ["how people find out about it", "what good adoption looks like, with a number", "what gets people to start using it"]
+
+
+def facts(lines):
+    """[(line number, sentence)] for everything the spec states, with its heading in front of it.
+
+    Left out: non-goals, open questions and risks, headings with nothing under them, and anything still undecided.
+    """
+    out, heading, skip, columns = [], "", None, None
+    for i, raw in enumerate(lines, 1):
+        l = re.sub(r"[*`]|__", "", raw).replace("’", "'").strip()
+        if not l:
+            continue
+        h = re.match(r"^(#+)\s+(.*)$", l)
+        name = (h.group(2) if h else l).strip().rstrip(":?").strip()
+        if h or (len(name) <= 40 and ":" not in name and not re.search(BULLET, l) and any(re.search(rx, name, re.I) for rx in (OTHER_HEAD, RISK_LINE, GOAL_HEAD, NOT_PLANNED + "$"))):
+            depth = len(h.group(1)) if h else 1
+            if skip is None or depth <= skip:
+                skip = depth if re.search(NOT_PLANNED, name, re.I) or re.search(RISK_HEAD, name, re.I) else None
+            heading, columns = name, None
+            continue
+        if skip is not None:
+            continue
+        if l.startswith("|"):
+            cells = [c.strip() for c in l.strip("|").split("|")]
+            if re.match(r"^[\s|:-]+$", l):
+                if out and out[-1][0] == i - 1 and columns:
+                    out.pop()  # the row above was a header, not a fact
+                continue
+            if columns is None:
+                columns = cells
+                said = [": ".join(cells)] if len(cells) == 2 else []
+            else:
+                said = [f"{columns[k]}: {c}" for k, c in enumerate(cells) if c and k < len(columns)] + [": ".join(cells[:2])]
+            out += [(i, x) for x in [" ; ".join(said)] if x]
+            continue
+        columns = None
+        text = re.sub(BULLET, "", l)
+        for part in re.split(r"(?<=[.;!?])\s+", text):
+            out.append((i, f"{heading}: {part}" if heading else part))
+    return [(i, t) for i, t in out if not re.search(NOT_DECIDED, t, re.I) and not re.search(r"^(?:" + NOT_PLANNED + r")\s*:", t, re.I)]
+
+
+def business(said):
+    """Line numbers for who pays, how much, what they use today, what it costs and the evidence. None where it is missing."""
+    def first(test):
+        return next((i for i, t, full in said if test(t, full)), None)
+    has = lambda rx, t: re.search(rx, t, re.I) is not None
+    build = first(lambda t, f: has(BUILD, t) and has(EFFORT, t))
+    run = first(lambda t, f: has(RUN, t) and has(MONEY, t))
+    found = [first(lambda t, f: has(PAYER, t)),
+             first(lambda t, f: has(FREE, f) or has(SHARE, t) or has(PRICE, t) and has(MONEY, t)),
+             first(lambda t, f: has(TODAY, t)),
+             build and run and min(build, run),
+             first(lambda t, f: (has(WANTED, t) or has(STUDIED, t) and has(WANTS, t)) and not has(PLANNED, t))]
+    names = list(BUSINESS)
+    if build and not run:
+        names[3] = "what it costs to run"
+    elif run and not build:
+        names[3] = "what it costs to build"
+    return names, found
+
+
+def adoption(said):
+    """Line numbers for how people hear about it, what good adoption is and what gets them started."""
+    has = lambda rx, t: re.search(rx, t, re.I) is not None
+    tests = [lambda t: has(SPREAD, t) and has(CHANNEL, t), lambda t: has(ADOPT, t) and has(r"\d", t), lambda t: has(TACTIC, t)]
+    return list(ADOPTION), [next((i for i, t, _ in said if test(t)), None) for test in tests]
+
+
+def split_up(names, found):
+    """The missing ones, and a line for the report that says what was found and where."""
+    missing = [n for n, i in zip(names, found) if not i]
+    there = [f"{n} (line {i})" for n, i in zip(names, found) if i]
+    return missing, ["Missing: " + "; ".join(missing) + "."] + (["Already there: " + "; ".join(there) + "."] if there else [])
+
 
 
 def join(xs):
@@ -314,6 +414,31 @@ def review(text):
              "For each risk, say how you will spot it, what you fall back to and who owns it.")
         burns[-1]["details"] = gaps
 
+    # would anybody pay for it, and how would they start using it?
+    said = [(i, re.sub(NEGATED, " ", t, flags=re.I), t) for i, t in facts(s.lines)]
+    names, found = business(said)
+    missing, notes = split_up(names, found)
+    if missing:
+        k = len(missing)
+        burn("business", 3 * k, None, "It never says who would pay for this, or why. Building it is cheap now. Building the wrong thing still isn't." if k == 5 else
+             f"The business case is missing {missing[0]}. Finance will find it in about four seconds." if k == 1 else
+             f"The business case has {k} holes in it. Finance will find them in about four seconds.",
+             "Say who pays, how much, what they use today and what it costs to build and run. Then say how you know. For an internal tool, say whose budget it is.")
+        burns[-1]["details"] = notes
+    else:
+        wins.append("It makes a business case, with evidence.")
+    names, found = adoption(said)
+    missing, notes = split_up(names, found)
+    if missing:
+        k = len(missing)
+        burn("adoption", 3 * k, None, "It ships, and then people find out about it by magic." if k == 3 else
+             f"The launch plan is missing {missing[0]}." + " Shipped and used are different words." if k == 1 else
+             "The launch plan is mostly the word \"launch\".",
+             "Say how people hear about it, what share of them using it counts as good, by when, and what gets them to start.")
+        burns[-1]["details"] = notes
+    else:
+        wins.append("It says how people will find it, start using it and what good looks like.")
+
     if s.has_section(r"users?|audience|persona|customers?|who (?:is|it)"):
         wins.append("It names who this is for.")
     else:
@@ -374,6 +499,13 @@ def review(text):
 
     burns.sort(key=lambda b: -b["cost"])
     score = max(0, round(100 - 0.75 * sum(b["cost"] for b in burns)))
+    # a tidy spec for something nobody has shown they want does not get a top grade
+    case = next((b for b in burns if b["id"] == "business"), None)
+    if case:
+        cap, why = (77, "Without any business case, C is the best grade it can get.") if case["cost"] == 15 else (89, "Without evidence, B is the best grade it can get.") if BUSINESS[4] in case["details"][0] else (100, "")
+        if score > cap:
+            score = cap
+            case["details"].append(why)
     grade = next(g for limit, g in ((90, "A"), (78, "B"), (64, "C"), (48, "D"), (0, "F")) if score >= limit)
     return {"title": s.title, "score": score, "grade": grade, "verdict": VERDICT[grade], "words": n, "burns": burns, "wins": wins}
 
@@ -388,8 +520,10 @@ VERDICT = {
 
 
 def details(b, most=5):
-    """One line per risk that is missing something."""
+    """One line per risk that is missing something, or a list of what is there and what is not."""
     d = b.get("details", [])
+    if d and isinstance(d[0], str):
+        return list(d)
     return [f'Line {g["line"]}, "{g["risk"]}": needs {join(g["missing"])}.' for g in d[:most]] + ([f"And {len(d) - most} more."] if len(d) > most else [])
 
 
