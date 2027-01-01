@@ -332,6 +332,31 @@ NOT_PROOF = [
     "- [Cite research (8 of 10 users said they would pay)]",
 ]
 
+CHOSEN = [
+    "We chose this over faster refunds and a loyalty scheme.",
+    "We picked the returns problem ahead of search.",
+    "This was chosen over two other requests from sales.",
+    "We ranked 14 problems by cost, and this came first.",
+    "Problems we considered: refunds, search, sign-up.",
+    "## Why this problem\n\nIt costs more support time than the next three put together.",
+    "Why this first?\nRefunds can wait until April\n\nTimeline\nMay",
+    "We parked the mobile app to do this.",
+    "| Topic | Answer |\n|---|---|\n| Why this problem | It beats refunds on cost |",
+]
+NOT_CHOSEN = [
+    "We chose Postgres over MySQL.",
+    "6 of 8 testers chose it over the tool they use now.",
+    "## Why this problem\n\nTBD",
+    "We have not compared this with other problems.",
+    "We did not consider any alternatives.",
+    "## Non-goals\n- We parked the mobile app",
+    "Problems we considered: none",
+    "The user picks an option from a list instead of typing.",
+    "People move over from a rival tool.",
+    "| Feature | RICE score |\n|---|---|\n| Bill pay | 127 |",
+    "## Problem\nAgents answer the same question all day.",
+]
+
 
 class WouldAnyoneWantIt(unittest.TestCase):
     def test_what_counts(self):
@@ -346,6 +371,12 @@ class WouldAnyoneWantIt(unittest.TestCase):
             self.assertTrue(proof(text), text)
         for text in NOT_PROOF:
             self.assertFalse(proof(text), text)
+
+    def test_what_it_was_chosen_over(self):
+        for text in CHOSEN:
+            self.assertNotIn("choice", ids(text), text)
+        for text in NOT_CHOSEN:
+            self.assertIn("choice", ids(text), text)
 
     def test_grade_is_capped_without_a_business_case(self):
         bare = pr.re.sub(r"## Business case.*?(?=## Non-goals)", "", AFTER, flags=pr.re.S)
