@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backlog Funeral: find the dead tickets in your backlog</title>
+<meta name="description" content="Paste your Jira export. See how many tickets are dead, what killed them and which ones to close. Free, and your tickets stay in your browser.">
+<meta property="og:title" content="Backlog Funeral">
+<meta property="og:description" content="How much of your backlog is already dead? Paste a Jira export and find out. Your tickets stay in your browser.">
+<meta property="og:url" content="https://jaybaner.github.io/ai-pm-tools/backlog-funeral/">
+<meta property="og:image" content="https://jaybaner.github.io/ai-pm-tools/backlog-funeral.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffd3ad'/%3E%3Cpath d='M0 48h64v4a12 12 0 0 1-12 12H12A12 12 0 0 1 0 52z' fill='%232e5a41'/%3E%3Cpath d='M18 50V28a14 14 0 0 1 28 0v22z' fill='%23d7dbe2' stroke='%23231f2e' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{--sky:#ffd3ad;--ink:#231f2e;--moss:#2e5a41;--stone:#d7dbe2;--rose:#b3262e;--paper:#fff6ee;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--sky);color:var(--ink);font:18px/1.5 ui-rounded,"SF Pro Rounded","Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:44px 20px 40px}
+h1{font-size:clamp(44px,11vw,92px);line-height:.94;letter-spacing:-.045em;margin:0 0 16px;font-weight:800}
+h2{font-size:clamp(26px,5vw,36px);line-height:1.1;letter-spacing:-.025em;margin:44px 0 8px}
+p{margin:0 0 14px;max-width:60ch}.lead{font-size:21px;max-width:34ch}
+label{font-weight:700;display:block;margin:0 0 6px}
+textarea,input[type=text],select{width:100%;font:16px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:12px}
+textarea{height:170px;resize:vertical}select{width:auto;font:inherit;padding:9px 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+button,.btn{font:inherit;font-size:17px;font-weight:700;line-height:1.2;min-height:48px;padding:12px 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.main{background:var(--ink);color:#fff}button:hover,.btn:hover{text-decoration:underline}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:4px solid #1d5fd1;outline-offset:2px}
+.repo{display:flex;gap:10px;flex-wrap:wrap}.repo input{flex:1 1 220px;width:auto}
+.or{margin:22px 0 8px;font-weight:700}
+details{margin:12px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
+code{font:15px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+#msg{min-height:1.5em;font-weight:700}#msg.bad{color:var(--rose)}
+#out{scroll-margin-top:12px}#card svg{display:block;width:100%;max-width:620px;height:auto;border-radius:14px;border:2px solid var(--ink)}
+ol,ul{list-style:none;margin:0;padding:0}
+.t{padding:14px 0;border-top:2px solid rgba(35,31,46,.18)}.t b{display:block;overflow-wrap:anywhere}.t span{display:block}.t small{font-size:15px}
+.bars li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0}.bars i{grid-column:1/-1;height:12px;border-radius:6px;background:var(--moss)}
+footer{background:var(--moss);color:#fff}footer div{max-width:860px;margin:0 auto;padding:30px 20px 44px}footer a{color:#fff}
+.note{font-size:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Backlog Funeral</h1>
+<p class="lead">How much of your backlog is already dead? Find the bodies, then bury them.</p>
+<p>Your tickets stay in this browser tab. Nothing is sent or saved. A GitHub lookup asks GitHub directly.</p>
+
+<label for="csv">Paste your Jira export</label>
+<textarea id="csv" spellcheck="false" placeholder="Issue key,Summary,Status,Priority,Assignee,Created,Updated&#10;SHOP-101,Dark mode,To Do,Medium,,12/Mar/24,14/Mar/24"></textarea>
+<div class="row">
+<button class="main" id="go">Hold the funeral</button>
+<button id="sample">Try a sample</button>
+<button id="open">Open a CSV</button><input type="file" id="file" accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json" hidden>
+</div>
+<div class="row"><label for="days" style="margin:0">Dead means untouched for</label>
+<select id="days"><option value="90">3 months</option><option value="180" selected>6 months</option><option value="365">a year</option></select></div>
+
+<p class="or" id="repolabel">Or try any public GitHub repo</p>
+<div class="repo"><input type="text" id="repo" aria-labelledby="repolabel" placeholder="owner/repo" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="gorepo">Look it up</button></div>
+
+<details><summary>How do I export my tickets?</summary>
+<p><b>Jira:</b> open your issue list, filter to unresolved issues, then choose Export and a CSV option. <b>Linear, Azure DevOps, Asana and others:</b> export a CSV, or copy the rows from a spreadsheet with the header row.</p>
+<p>It needs a title column and an updated or created date. Status, priority and assignee make it smarter.</p></details>
+<p id="msg" role="status"></p>
+
+<section id="out" hidden>
+<h2 id="head" tabindex="-1"></h2>
+<p id="sub"></p>
+<div id="card"></div>
+<div class="row"><button class="main" id="dl">Download the card</button><button id="share">Share the card</button></div>
+<p class="note">The card shows numbers only, never your ticket titles.</p>
+
+<div id="lookbox"><h2>Look before you bury</h2><p>These are quiet too, but closing them could hurt someone or stop real work. Read each one first.</p><ul id="look"></ul></div>
+<div id="burybox"><h2>Ready to bury</h2><p id="burytext"></p>
+<div class="row"><button class="main" id="jql">Copy the Jira search</button><button id="list">Download the list</button><button id="note">Copy a closing note</button></div>
+<ul id="bury"></ul></div>
+<div id="causebox"><h2>Causes of death</h2><ul class="bars" id="causes"></ul></div>
+<p class="note" id="limits"></p>
+</section>
+</main>
+<footer><div><p>It goes by dates and words, so it can be wrong. A quiet ticket can still matter: you decide what gets closed.</p>
+<p>Also by me: <a href="../prd-roast/">PRD Roast</a> grades a spec, <a href="../better-or-lucky/">Better or Lucky</a> checks a new prompt, and <a href="https://jaybaner.github.io/launch-gate/">Launch Gate</a> gives a go or no-go.</p>
+<p>Made by <a href="https://www.linkedin.com/in/jaybanerjee1/">Jay Banerjee</a>, built with Claude. <a href="https://github.com/jaybaner/ai-pm-tools">Code on GitHub</a>.</p></div></footer>
+
+<script id="engine">
+const DAY = 864e5;
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const COLUMNS = {
+  key: /^(issue ?key|key|id|issue ?id|number|ticket|ticket ?id|identifier|work ?item ?id|#)$/,
+  title: /^(summary|title|name|task ?name|issue|subject|ticket ?title)$/,
+  status: /^(status|state|section\/column|column|list)$/,
+  resolution: /^resolution$/,
+  priority: /^(priority|severity)$/,
+  owner: /^(assignees?|owner|assigned ?to)$/,
+  created: /^(created|created ?at|created ?date|date ?created|creation ?date|opened)$/,
+  updated: /^(updated|updated ?at|last ?updated|changed ?date|last ?modified|modified|date ?modified|last ?activity)$/,
+  labels: /^(labels?|tags)$/,
+};
+const CLOSED = /^(done|closed|resolved|cancell?ed|complete|completed|released|shipped|live|won'?t ?(do|fix)|duplicate|rejected|removed|archived|declined)$/i;
+const DOING = /progress|doing|review|testing|\bqa\b|development|started|active/i;
+const URGENT = /^(highest|high|critical|blocker|1|sev ?-?[01])$|^1 ?-|critical|urgent|\bp[01]\b/i;
+const RISKY = /secur|vulnerab|\bcve\b|gdpr|privacy|personal data|\bpii\b|legal|complian|regulat|data loss|lost data|payment|refund|charged|fraud|accessib|\ba11y\b|outage|safety|password/i;
+const CAUSES = [
+  ['quick', 'Called a quick win', t => /quick ?win|\bquick\b|\beasy\b|\bsimple\b|low.hanging|\bjust\b/i.test(t.title), (t, a) => `It was going to be quick. That was ${a} ago.`],
+  ['dark', 'Dark mode', t => /dark ?mode|dark theme/i.test(t.title), () => 'It wanted the dark. It got its wish.'],
+  ['ai', 'Somebody saw a demo', t => /\bai\b|\bgpt\b|\bllm\b|chatbot|copilot|machine learning|blockchain|\bvr\b|metaverse/i.test(t.title), () => 'Somebody saw a demo and came back excited.'],
+  ['rewrite', 'Waiting for the rewrite', t => /\bv\d\b|redesign|revamp|refactor|rewrite|re-?write|migrat|overhaul|rebrand/i.test(t.title), () => 'It was waiting for the big rewrite. So is the big rewrite.'],
+  ['discuss', 'Was going to be discussed', t => /\bspike\b|investigat|research|explor|discuss|brainstorm|look into|think about|evaluate/i.test(t.title), (t, a) => `We said we would look into it. ${a} later, nobody has looked.`],
+  ['vip', 'Someone important asked once', t => /\bceo\b|\bcto\b|\bcfo\b|\bexec|\bboard\b|\bsales\b|investor|\bvp\b|founder/i.test(t.title), () => 'Someone important asked once. Nobody asked twice.'],
+  ['vague', 'Nobody remembers what it meant', t => /\btbd\b|\btodo\b|\btest ticket\b|\bmisc\b|placeholder|^\s*\S+\s*$/i.test(t.title), () => 'Nobody remembers what it meant, including the person who wrote it.'],
+  ['stuck', 'In progress, forever', t => t.doing, (t, a) => `Marked as in progress. It has not progressed for ${a}.`],
+  ['alone', 'Died alone, with no owner', t => t.knowsOwner && !t.owner, (t, a) => `Nobody was ever assigned. It waited ${a}.`],
+  ['age', 'Natural causes', () => true, (t, a) => `Nobody touched it for ${a}. It went quietly.`],
+];
+
+function table(text) {
+  const first = text.split(/\r?\n/).find(l => l.trim()) || '';
+  const count = c => first.split(c).length;
+  const sep = count('\t') > 1 ? '\t' : count(';') > count(',') ? ';' : ',';
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+    else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(Boolean));
+}
+
+// 03/04/2025 could be March or April, so look at the whole column before choosing
+function dayFirst(values) {
+  const pairs = values.map(v => String(v).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}/)).filter(Boolean);
+  if (pairs.some(m => +m[1] > 12)) return true;
+  if (pairs.some(m => +m[2] > 12)) return false;
+  return pairs.length ? null : false;
+}
+
+function when(value, dmy) {
+  const v = String(value || '').trim();
+  const make = (y, m, d) => {
+    y = +y; if (y < 100) y += 2000;
+    const t = Date.UTC(y, m - 1, d), back = new Date(t);
+    return m >= 1 && m <= 12 && back.getUTCDate() === +d && y > 1990 && y < 2100 ? t : null;
+  };
+  let m;
+  if ((m = v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return make(m[1], +m[2], m[3]);
+  if ((m = v.match(/^(?:[a-z]{3,9},? )?(\d{1,2})[\s\/-]([a-z]{3})[a-z]*\.?[\s\/,-]+(\d{2,4})/i)) && MONTHS[m[2].toLowerCase()]) return make(m[3], MONTHS[m[2].toLowerCase()], m[1]);
+  if ((m = v.match(/^(?:[a-z]{3,9},? )?([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i)) && MONTHS[m[1].toLowerCase()]) return make(m[3], MONTHS[m[1].toLowerCase()], m[2]);
+  if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/))) return dmy ? make(m[3], +m[2], m[1]) : make(m[3], +m[1], m[2]);
+  return null;
+}
+
+function age(days) {
+  const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
+  if (days < 60) return n(Math.max(0, Math.floor(days)), 'day');
+  if (days < 730) return n(Math.floor(days / 30.44), 'month');
+  return n(Math.floor(days / 365.25), 'year');
+}
+
+const wordsOf = s => new Set(s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|for|with|from|add|when|that|this|our|not|are)$/.test(w)));
+
+/** Turns pasted text into tickets. Throws an Error a person can act on. */
+function read(text) {
+  const t = text.replace(/^\uFEFF/, '').trim();
+  if (!t) throw new Error('Paste your export first, or try the sample.');
+  let rows;
+  if (/^\[/.test(t)) {
+    let list;
+    try { list = JSON.parse(t); } catch { throw new Error('That looks like JSON, but it is not complete. Copy the whole thing again.'); }
+    const flat = v => Array.isArray(v) ? v.map(x => x && (x.name || x.login) || x).join(', ') : v && typeof v === 'object' ? v.name || v.login || '' : v ?? '';
+    const keys = [...new Set(list.flatMap(o => Object.keys(o || {})))];
+    rows = [keys.map(k => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ')), ...list.map(o => keys.map(k => String(flat((o || {})[k]))))];
+  } else rows = table(t);
+  const names = rows[0].map(h => h.toLowerCase().replace(/[_*]/g, ' ').trim());
+  const col = {};
+  for (const [k, rx] of Object.entries(COLUMNS)) col[k] = names.findIndex(h => rx.test(h));
+  const best = names.findIndex(h => /^(issue ?key|key|identifier)$/.test(h));
+  if (best >= 0) col.key = best;  // Jira also exports a numeric issue id
+  if (col.title < 0) throw new Error('I can\'t find a title column. Include the header row, with a column called Summary or Title.');
+  if (col.updated < 0 && col.created < 0) throw new Error('I can\'t find a date. Export it again with the Updated or Created column.');
+  if (rows.length < 2) throw new Error('I found the header but no tickets under it.');
+  const body = rows.slice(1), get = (r, k) => col[k] < 0 ? '' : r[col[k]] || '';
+  const order = dayFirst(body.flatMap(r => [get(r, 'created'), get(r, 'updated')]));
+  const labelCols = names.map((h, i) => COLUMNS.labels.test(h) ? i : -1).filter(i => i >= 0);
+  let closed = 0, undated = 0;
+  const tickets = [];
+  for (const r of body) {
+    const title = get(r, 'title');
+    if (!title) continue;
+    const res = get(r, 'resolution');
+    if (CLOSED.test(get(r, 'status')) || (res && !/^(unresolved|none|-)$/i.test(res))) { closed++; continue; }
+    const created = when(get(r, 'created'), order), updated = when(get(r, 'updated'), order);
+    if (created === null && updated === null) { undated++; continue; }
+    const owner = get(r, 'owner');
+    const labels = labelCols.map(i => r[i] || '').join(' ');
+    tickets.push({
+      key: get(r, 'key'), title, created: created ?? updated, touched: updated ?? created,
+      owner: /^(unassigned|none|-|\[\])$/i.test(owner) ? '' : owner, knowsOwner: col.owner >= 0,
+      priority: get(r, 'priority'), labels, doing: DOING.test(get(r, 'status')) && !/not started|to ?do|ready/i.test(get(r, 'status')),
+    });
+  }
+  if (!tickets.length) throw new Error(closed ? `All ${closed} tickets are already closed. Nothing to bury. Well done.` : 'I couldn\'t read the dates. Use a format like 2025-03-12 or 12/Mar/25.');
+  return { tickets, closed, undated, order, onlyCreated: col.updated < 0 };
+}
+
+/** Decides what is dead, what killed it, and what needs a human first. */
+function review(tickets, { days = 180, now = Date.now() } = {}) {
+  const bury = [], look = [];
+  let alive = 0;
+  const dead = [];
+  for (const t of tickets) {
+    const quiet = (now - t.touched) / DAY;
+    // work in progress goes cold faster than an idea does
+    if (quiet < (t.doing ? Math.min(30, days) : days)) { alive++; continue; }
+    dead.push({ ...t, quiet });
+  }
+  const sets = new Map(tickets.length <= 3000 ? tickets.map(t => [t, wordsOf(t.title)]) : []);
+  const byWord = new Map();
+  for (const [t, set] of sets) for (const w of set) { if (!byWord.has(w)) byWord.set(w, []); byWord.get(w).push(t); }
+  const twin = d => {
+    const set = wordsOf(d.title);
+    if (set.size < 2) return null;
+    const shared = new Map();
+    for (const w of set) for (const t of byWord.get(w) || []) shared.set(t, (shared.get(t) || 0) + 1);
+    for (const [t, n] of shared) {
+      if (t.key === d.key && t.title === d.title && t.created === d.created) continue;
+      const newer = t.touched > d.touched || (t.touched === d.touched && tickets.indexOf(t) < tickets.findIndex(x => x.key === d.key && x.title === d.title));
+      if (newer && n / (set.size + sets.get(t).size - n) >= 0.75) return t;
+    }
+    return null;
+  };
+  const tally = new Map();
+  for (const d of dead) {
+    const a = age(d.quiet), other = twin(d);
+    const [id, label, , line] = CAUSES.find(c => c[2](d));
+    d.cause = other ? 'twin' : id;
+    d.label = other ? 'Buried with its twin' : label;
+    d.epitaph = other ? `There is a newer ticket for the same thing${other.key ? `: ${other.key}` : ''}.` : line(d, a);
+    d.age = a;
+    const why = [];
+    if (URGENT.test(d.priority) || /\bp[01]\b|critical|urgent|blocker/i.test(d.labels)) why.push(`still marked ${(d.priority || 'urgent').toLowerCase()}`);
+    const risk = `${d.title} ${d.labels}`.match(RISKY);
+    if (risk) why.push('the words suggest real harm if it is ignored');
+    if (d.doing) why.push('marked as in progress, so ask whoever has it');
+    if (why.length) { d.why = why.join(', and '); look.push(d); } else bury.push(d);
+    tally.set(d.cause, { id: d.cause, label: d.label, n: (tally.get(d.cause) || { n: 0 }).n + 1 });
+  }
+  const old = (a, b) => b.quiet - a.quiet;
+  bury.sort(old); look.sort(old);
+  const total = tickets.length, n = dead.length;
+  const oldest = tickets.reduce((a, t) => t.created < a.created ? t : a, tickets[0]);
+  return {
+    total, dead: n, alive, percent: percent(n, total), bury, look, days,
+    causes: [...tally.values()].sort((a, b) => b.n - a.n), oldestAge: age((now - oldest.created) / DAY),
+  };
+}
+// never round "some" down to none or "nearly all" up to all
+const percent = (n, total) => !total || !n ? 0 : n === total ? 100 : Math.min(99, Math.max(1, Math.round(100 * n / total)));
+
+function verdict(p) {
+  if (p === 0) return 'Nobody died. Suspicious, but well done.';
+  if (p < 20) return 'A few quiet losses. This backlog is healthy.';
+  if (p < 40) return 'Bring flowers, and a shovel.';
+  if (p < 60) return 'Half backlog, half cemetery.';
+  if (p < 80) return 'This is a cemetery with a sprint board.';
+  return 'This backlog is a museum. Charge for entry.';
+}
+
+/** A Jira search for the tickets to close, or a plain list when the keys are not Jira keys. */
+function search(list) {
+  const keys = list.map(t => t.key).filter(Boolean);
+  return keys.length && keys.every(k => /^[A-Z][A-Z0-9_]+-\d+$/.test(k)) ? `key in (${keys.join(', ')})` : list.map(t => t.key ? `${t.key} ${t.title}` : t.title).join('\n');
+}
+
+function toCsv(r) {
+  const safe = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const day = t => new Date(t).toISOString().slice(0, 10);
+  const line = (t, what) => [t.key, t.title, day(t.created), day(t.touched), t.label, what].map(safe).join(',');
+  return ['Key,Title,Created,Last touched,Cause of death,What to do', ...r.bury.map(t => line(t, 'Close')), ...r.look.map(t => line(t, 'Read first'))].join('\r\n') + '\r\n';
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+/** The picture to share. Numbers only: no ticket titles, because they can be confidential. */
+function card(r, name = '') {
+  const font = "'Avenir Next',Avenir,'Segoe UI',Helvetica,Arial,sans-serif", ink = '#231f2e';
+  const t = (x, y, size, text, extra = '') => `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" fill="${ink}" ${extra}>${esc(text)}</text>`;
+  const cols = 8, rows = 3, plots = cols * rows;
+  let stones = Math.round(plots * r.dead / r.total);
+  if (r.dead && !stones) stones = 1;
+  if (r.dead < r.total && stones === plots) stones = plots - 1;
+  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" role="img" aria-label="Backlog Funeral. ${r.percent}% of ${esc(name || 'this backlog')} is dead: ${r.dead} of ${r.total} open tickets."><rect width="1200" height="1200" fill="#ffd3ad"/><circle cx="1010" cy="170" r="92" fill="#fff0df"/>`;
+  o += t(70, 108, 38, 'Backlog Funeral', 'font-weight="700"');
+  if (name) o += t(70, 156, 30, name.length > 44 ? name.slice(0, 43) + '…' : name);
+  o += t(62, 400, 270, `${r.percent}%`, 'font-weight="800" letter-spacing="-14"');
+  o += t(70, 474, 46, 'of this backlog is dead', 'font-weight="700"');
+  o += t(70, 530, 34, `${r.dead.toLocaleString('en-US')} of ${r.total.toLocaleString('en-US')} open tickets. Oldest: ${r.oldestAge}.`);
+  o += '<path d="M0 640 C 260 580 470 640 700 606 S 1060 580 1200 622 V1200 H0Z" fill="#2e5a41"/>';
+  const skip = new Map();
+  // spread the living plots evenly instead of parking them in the last row
+  for (let k = 0; k < plots - stones; k++) skip.set(Math.floor((k + 0.5) * plots / (plots - stones)), 1);
+  for (let k = 0; k < plots; k++) {
+    const c = k % cols, w = Math.floor(k / cols), x = 84 + c * 134 + (w % 2 ? 22 : 0), y = 756 + w * 122;
+    if (skip.has(k)) o += `<path d="M${x + 40} ${y} V${y - 46}" stroke="#a7d68b" stroke-width="7" stroke-linecap="round"/><path d="M${x + 40} ${y - 16} q26 -4 30 -26 q-26 0 -30 26" fill="#a7d68b"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="${x + 40 + 15 * Math.cos(a * Math.PI / 180)}" cy="${y - 58 + 15 * Math.sin(a * Math.PI / 180)}" r="11" fill="#ffb3c7"/>`).join('')}<circle cx="${x + 40}" cy="${y - 58}" r="9" fill="#ffd24a"/>`;
+    else o += `<path d="M${x} ${y} V${y - 52} a40 40 0 0 1 80 0 V${y}Z" fill="#d7dbe2"/><path d="M${x + 64} ${y} V${y - 52} a40 40 0 0 0 -24 -40 a40 40 0 0 1 40 40 V${y}Z" fill="#aab1bd"/><text x="${x + 36}" y="${y - 40}" text-anchor="middle" font-family="${font}" font-size="21" font-weight="700" fill="#565d6b">RIP</text><rect x="${x - 9}" y="${y - 4}" width="98" height="11" rx="5.5" fill="#1f4230"/>`;
+  }
+  o += `<rect y="1046" width="1200" height="154" fill="${ink}"/>`;
+  o += `<text x="70" y="1112" font-family="${font}" font-size="37" font-weight="700" fill="#fff">${esc(verdict(r.percent))}</text>`;
+  o += `<text x="70" y="1162" font-family="${font}" font-size="27" fill="#ffd3ad">Bury yours: jaybaner.github.io/ai-pm-tools/backlog-funeral</text>`;
+  return o + '</svg>';
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+let last = null, lastName = '';
+const say = (text, bad) => { $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; };
+
+// ages, not dates, so the sample is always the right age
+const SAMPLE = [['SHOP-12', 'Dark mode', 'To Do', 'Medium', '', 1320, 1180], ['SHOP-31', 'Quick win: remember my filters', 'To Do', 'Medium', 'Sam Lee', 1010, 940], ['SHOP-47', 'Add AI to search', 'To Do', 'Medium', '', 700, 655], ['SHOP-58', 'Redesign the basket page', 'In Progress', 'Medium', 'Priya N', 640, 410], ['SHOP-66', 'Investigate slow reports', 'To Do', 'Low', '', 590, 590], ['SHOP-71', 'CEO wants a map of all customers', 'To Do', 'High', 'Sam Lee', 560, 548], ['SHOP-83', 'Refund fails when the card has expired', 'To Do', 'Medium', '', 430, 402], ['SHOP-90', 'Export the basket to PDF', 'To Do', 'Medium', '', 400, 390], ['SHOP-97', 'Misc', 'To Do', 'Low', 'Ben Cole', 380, 380], ['SHOP-104', 'Export basket to a PDF file', 'To Do', 'Medium', 'Ben Cole', 120, 35], ['SHOP-112', 'Show delivery date before payment', 'In Progress', 'High', 'Priya N', 60, 2], ['SHOP-118', 'Gift notes get cut off at 80 letters', 'To Do', 'Medium', 'Sam Lee', 41, 12], ['SHOP-119', 'Basket forgets items after login', 'To Do', 'Medium', 'Ben Cole', 33, 9], ['SHOP-121', 'Let people pick a delivery slot', 'To Do', 'Medium', 'Priya N', 20, 6]];
+function sample() {
+  const day = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+  return ['Issue key,Summary,Status,Priority,Assignee,Created,Updated', ...SAMPLE.map(r => [...r.slice(0, 5), day(r[5]), day(r[6])].join(','))].join('\n');
+}
+
+function ticket(t, extra) {
+  const li = el('li', 't');
+  li.append(el('b', '', `${t.key ? t.key + '  ' : ''}${t.title}`), el('span', '', t.epitaph), el('small', '', `Quiet for ${t.age}${extra ? `. ${extra}` : ''}`));
+  return li;
+}
+function fill(id, list, extra, most = 40) {
+  $(id).replaceChildren(...list.slice(0, most).map(t => ticket(t, extra(t))), ...(list.length > most ? [el('li', 't', `And ${(list.length - most).toLocaleString('en-US')} more, in the download.`)] : []));
+}
+
+function show(r, { name = '', notes = [] } = {}) {
+  last = r; lastName = name;
+  $('head').textContent = r.dead ? `${r.dead.toLocaleString('en-US')} of ${r.total.toLocaleString('en-US')} open tickets ${r.dead === 1 ? 'is' : 'are'} dead` : 'No dead tickets here';
+  $('sub').textContent = verdict(r.percent);
+  $('card').innerHTML = card(r, name);
+  $('lookbox').hidden = !r.look.length; $('burybox').hidden = !r.bury.length; $('causebox').hidden = !r.causes.length || r.causes[0].n < 2;
+  fill('look', r.look, t => t.why[0].toUpperCase() + t.why.slice(1) + '.');
+  fill('bury', r.bury, () => '');
+  const jira = search(r.bury).startsWith('key in');
+  $('burytext').textContent = jira ? 'Copy the search, paste it into Jira\'s advanced search, then use bulk change to close them. Nothing here can be closed by accident: you do that part.' : 'Take this list to your tracker and close them there.';
+  $('jql').textContent = jira ? 'Copy the Jira search' : 'Copy the list';
+  const most = r.causes.length ? r.causes[0].n : 1;
+  $('causes').replaceChildren(...r.causes.map(c => { const li = el('li'); const bar = el('i'); bar.style.width = `${100 * c.n / most}%`; li.append(el('span', '', c.label), el('b', '', c.n), bar); return li; }));
+  $('limits').textContent = notes.join(' ');
+  $('out').hidden = false; $('head').focus({ preventScroll: true });
+  $('out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+function run() {
+  try {
+    const data = read($('csv').value), notes = ['Work in progress counts as dead after a month without a touch.'];
+    if (data.closed) notes.push(`Left out ${data.closed} already closed.`);
+    if (data.undated) notes.push(`Left out ${data.undated} with a date I couldn't read.`);
+    if (data.onlyCreated) notes.push('Your export has no Updated column, so this goes by the day each ticket was created. Add Updated for a fairer count.');
+    if (data.order === null) notes.push('Dates like 03/04 could be read two ways. I read the month first.');
+    say(''); show(review(data.tickets, { days: +$('days').value }), { notes });
+  } catch (e) { $('out').hidden = true; say(e.message, true); }
+}
+
+async function github() {
+  const m = $('repo').value.trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[\/?#].*)?$/i);
+  if (!m) return say('Type it as owner/repo, such as facebook/react.', true);
+  const name = `${m[1]}/${m[2]}`, days = +$('days').value, ago = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+  const ask = async (q, page = 1, size = 100) => {
+    const res = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${name} is:issue is:open${q}`)}&sort=updated&order=asc&per_page=${size}&page=${page}`, { headers: { accept: 'application/vnd.github+json' } });
+    if (res.status === 403 || res.status === 429) throw new Error('GitHub allows only a few lookups a minute. Wait a minute and try again.');
+    if (res.status === 422 || res.status === 404) throw new Error(`I can't find ${name}. Check the spelling, and that it is public.`);
+    if (!res.ok) throw new Error('GitHub did not answer. Try again in a minute.');
+    return res.json();
+  };
+  $('gorepo').disabled = true; say(`Visiting ${name}…`);
+  try {
+    const first = await ask('');
+    const total = first.total_count;
+    if (!total) throw new Error(`${name} has no open issues. Nothing to bury.`);
+    const items = [...first.items];
+    for (let p = 2; p <= 3 && items.length < total; p++) items.push(...(await ask('', p)).items);
+    const tickets = items.map(i => ({ key: `#${i.number}`, title: i.title, created: Date.parse(i.created_at), touched: Date.parse(i.updated_at), owner: (i.assignees || []).map(a => a.login).join(', '), knowsOwner: true, priority: '', labels: (i.labels || []).map(l => l.name).join(' '), doing: false }));
+    const r = review(tickets, { days }), notes = ['Open-source projects often keep old issues open on purpose, so read this one with a smile.'];
+    if (items.length < total) {
+      const dead = (await ask(` updated:<${ago(days)}`, 1, 1)).total_count;
+      const old = (await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${name} is:issue is:open`)}&sort=created&order=asc&per_page=1`).then(x => x.ok ? x.json() : null))?.items?.[0];
+      Object.assign(r, { total, dead, alive: total - dead, percent: percent(dead, total) });
+      if (old) r.oldestAge = age((Date.now() - Date.parse(old.created_at)) / DAY);
+      notes.push(`The totals cover every open issue. The lists and causes cover the ${items.length} quietest.`);
+    }
+    say(''); show(r, { name, notes });
+  } catch (e) { $('out').hidden = true; say(e instanceof TypeError ? 'I couldn\'t reach GitHub. Check your connection and try again.' : e.message, true); }
+  $('gorepo').disabled = false;
+}
+
+const save = (blob, name) => { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+function png() {
+  return new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(new Blob([card(last, lastName)], { type: 'image/svg+xml' }));
+    img.onload = () => { const c = el('canvas'); c.width = c.height = 1200; c.getContext('2d').drawImage(img, 0, 0, 1200, 1200); URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/png'); };
+    img.onerror = () => no(new Error('no image')); img.src = url;
+  });
+}
+async function copy(text, button) {
+  const was = button.textContent;
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { const a = el('textarea'); a.value = text; document.body.append(a); a.select(); button.textContent = document.execCommand('copy') ? 'Copied' : 'Copy failed'; a.remove(); }
+  setTimeout(() => { button.textContent = was; }, 1600);
+}
+
+$('go').onclick = run;
+$('sample').onclick = () => { $('csv').value = sample(); run(); };
+$('open').onclick = () => $('file').click();
+$('file').onchange = async () => { const f = $('file').files[0]; if (f) { $('csv').value = await f.text(); run(); } $('file').value = ''; };
+$('gorepo').onclick = github;
+$('repo').onkeydown = e => { if (e.key === 'Enter') github(); };
+$('days').onchange = () => { if (!$('out').hidden) lastName ? github() : run(); };
+$('dl').onclick = async () => { try { save(await png(), 'backlog-funeral.png'); } catch { save(new Blob([card(last, lastName)], { type: 'image/svg+xml' }), 'backlog-funeral.svg'); } };
+$('share').hidden = !navigator.canShare;
+$('share').onclick = async () => {
+  try {
+    const file = new File([await png()], 'backlog-funeral.png', { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: `${last.percent}% of this backlog is dead. Bury yours: https://jaybaner.github.io/ai-pm-tools/backlog-funeral/` });
+    else $('dl').click();
+  } catch (e) { if (e.name !== 'AbortError') $('dl').click(); }
+};
+$('jql').onclick = e => copy(search(last.bury), e.currentTarget);
+$('list').onclick = () => save(new Blob(['\uFEFF' + toCsv(last)], { type: 'text/csv' }), 'tickets-to-bury.csv');
+$('note').onclick = e => copy(`Closing this because nobody has touched it for ${age(last.days)} or more. If it still matters to you, reopen it and tell us why. That puts it back in front of us.`, e.currentTarget);
+</script>
+</body>
+</html>
