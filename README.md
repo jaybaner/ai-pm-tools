@@ -5,6 +5,7 @@ Small, sharp tools for people who ship AI products. **Try them all in your brows
 | Tool | Answers | |
 | --- | --- | --- |
 | **prd-roast** | Is this spec any good? | [Try it](https://jaybaner.github.io/ai-pm-tools/prd-roast/) |
+| **prd-to-evals** | Which promises in this spec can you test? | [Try it](https://jaybaner.github.io/ai-pm-tools/prd-to-evals/) |
 | **backlog-funeral** | How much of your backlog is dead? | [Try it](https://jaybaner.github.io/ai-pm-tools/backlog-funeral/) |
 | **better-or-lucky** | Is the new prompt really better? | [Try it](https://jaybaner.github.io/ai-pm-tools/better-or-lucky/) |
 | **launch-gate** ([own repo](https://github.com/jaybaner/launch-gate)) | Is this AI feature ready to ship? | [Try it](https://jaybaner.github.io/launch-gate/) |
@@ -39,6 +40,23 @@ Then it asks whether anyone would want the thing:
 | `--min 70` | Fails the build if the score is lower |
 
 It matches patterns, so it judges what is written down, not whether the idea is any good. It can see that you gave evidence, not whether the evidence is strong. It works on specs in English.
+
+## prd-to-evals
+
+**Your PRD makes promises. How many of them can you test?**
+
+**[Try it in your browser](https://jaybaner.github.io/ai-pm-tools/prd-to-evals/)**. Paste the PRD for an AI feature. It stays on your computer, and no AI reads it.
+
+<img src="docs/prd-to-evals.png" width="520" alt="A PRD to Evals card for a made-up help desk assistant: 12 of 15 promises can be tested, 26 test cases to start with, 3 promises too vague to fail">
+
+- **Your PRD, marked up:** what can be tested in yellow, what is too vague to fail in red, with a way to fix each one.
+- **Test cases:** ordinary requests, awkward ones, things it must refuse and attempts to talk it round. Each says what to try, what a good answer does and which line it came from.
+- **What your PRD doesn't say:** what happens when it doesn't know, when someone tries to trick it, when the input is empty.
+- **A sheet to fill in:** paste it into [better-or-lucky](https://jaybaner.github.io/ai-pm-tools/better-or-lucky/) to compare two versions.
+
+The cases say what to try, not the exact words. One button copies a prompt that asks your own AI to write realistic messages, in the CSV format [promptfoo](https://www.promptfoo.dev/) reads.
+
+It follows rules, in English, so it can miss a promise or misread a line. [Here is the sample PRD](examples/prd-to-evals/sample.md).
 
 ## backlog-funeral
 
