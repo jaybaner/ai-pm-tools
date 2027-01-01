@@ -52,7 +52,7 @@ a{color:#1d4ed8}
 <body>
 <main class="sheet">
   <h1>prd-roast</h1>
-  <p class="lead">Your product spec gets a grade, a roast and a fix for every problem.</p>
+  <p class="lead">Your product spec gets a grade, a roast and a fix for every problem. It also asks who would pay for it.</p>
 
   <label for="spec">Paste your spec</label>
   <textarea id="spec" spellcheck="false" placeholder="Copy it from Word, Google Docs, Notion or anywhere else"></textarea>
@@ -78,7 +78,7 @@ a{color:#1d4ed8}
 
   <footer>
     <p>Also by me: <a href="../better-or-lucky/">better-or-lucky</a> says whether a new prompt really beat the old one, and <a href="https://jaybaner.github.io/launch-gate/">launch-gate</a> says whether an AI feature is ready to ship.</p>
-    <p>It matches patterns in English. It judges what you wrote down, not whether the idea is good, and it sometimes gets things wrong. <a href="https://github.com/jaybaner/ai-pm-tools/issues/new?title=prd-roast%20got%20this%20wrong">Tell me what it got wrong</a>.</p>
+    <p>It matches patterns in English. It checks that you wrote down who pays and how you know, not whether you are right, and it sometimes gets things wrong. <a href="https://github.com/jaybaner/ai-pm-tools/issues/new?title=prd-roast%20got%20this%20wrong">Tell me what it got wrong</a>.</p>
     <p>Made by <a href="https://www.linkedin.com/in/jaybanerjee1/">Jay Banerjee</a>, built with Claude. <a href="https://github.com/jaybaner/ai-pm-tools">Code on GitHub</a>.</p>
   </footer>
 </main>
@@ -97,7 +97,7 @@ const AI = /\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|generat
 const RISK_HEAD = /(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem/i;
 const MITIGATION_HEAD = /mitigat|contingenc|monitoring/i;
 const RISK_LINE = /^(?:\d+[.)]?\s*)?(?:[a-z]+ )?risks?(?:\s*(?:and|&|\/|,|\+)\s*[a-z ]+)?\s*:?$/i;
-const OTHER_HEAD = /^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|\/|,)\s*.*)?\s*:?$/i;
+const OTHER_HEAD = /^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|business (?:case|model)|commercials?|commercial viability|viability|go-?to-?market(?: plan)?|gtm(?: plan)?|adoption(?: plan)?|costs?(?: to [a-z ]+)?|evidence|alternatives|competition|competitors|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|\/|,)\s*.*)?\s*:?$/i;
 const GOAL_HEAD = /^(?:\d+[.)]?\s*)?(?!non)(?:[a-z]+ )?(?:metrics?|success|goals?|targets?|kpis?|objectives?|okrs?)(?: (?:metrics?|criteria|measures?))?(?:\s*(?:and|&|\/|,)\s*[a-z ]+)?\s*:?$/i;
 const ARROW = /\d[\d.,]*\s*%?\s*(?:→|->|=>)\s*[$€£]?\d/i;
 const FIELD = /^\s*(?:(?:[-*+•●▪–]|\d+[.)])\s+)?(?:\*\*|__)?(?:risk )?(?:owner|dri|detection|metric|signal|trigger|monitoring|mitigation|fallback|contingency|containment|response|plan|action|impact|likelihood|severity|probability)(?:s|\(s\))?(?:\*\*|__)?(?:\s*[:=]|\s+[–—-](?=\s))\s*/i;
@@ -222,8 +222,85 @@ function riskGaps(lines) {
   });
 }
 
+// The business check and the adoption check. These patterns come from prd_roast.py.
+const NOT_PLANNED = /non-?goals?|out of scope|not doing|won't do|not in scope|open questions?/i;
+const NOT_DECIDED = /(?<![A-Za-z])(?:tbd|tbc|todo|unknown|unclear|undecided|unsure|to be (?:decided|confirmed|defined|agreed)|figure out|(?:don't|do not|haven't|have not|cannot|can't|nobody has|no one has) (?:yet )?(?:know|decided|agreed|set|priced|estimated|asked|worked|tested|spoken|talked))(?![A-Za-z])|\?\s*$|\?\?|:\s*(?:none|nothing|nobody|no one|n\/a|no|-+)(?![A-Za-z-])/i;
+const MONEY = /(?:[$€£₹]\s?\d|\b(?:aed|usd|eur|gbp|inr|sar|rs\.?)\s?\d|\d[\d,.]*\s?(?:k|m)?\s?(?:aed|usd|eur|gbp|inr|sar|dollars?|euros?|pounds?|dirhams?|rupees?|cents?)\b)/i;
+const PAYER = /\b(?:who (?:pays|is paying|will pay|buys)(?: for (?:it|this))?|payers?|(?:economic )?buyers?|budget (?:owners?|holders?)|paying customers?)\s*(?::|=|\bis\b|\bare\b|[–—-]\s)\s*[A-Za-z]|\b(?:paid for by|funded by|billed to|charged to|comes out of|out of the [a-z ]{2,30}budget|(?:sell|sold) (?:it |this )?to|we(?:'ll| will)? (?:charge|bill|invoice))\b|(?:^|[^A-Za-z-])(?!(?:who|and|or|to|not|nobody) )[a-z-]+ (?:already |now |will |would )?(?:pays?|paid)(?= (?:us|for (?:it|this|the|a)|extra|monthly|yearly|annually|per|an?|nothing|up to|about|around|between)\b| [$€£₹\d]| (?:aed|usd|eur|gbp|inr|sar)\b|\s*[.,;:]|\s*$)/i;
+const FREE = /\bfree (?:for|with|tier|plan|of charge|to use)\b|\bincluded in (?:the|their|every|all|our)\b[^.;]*\b(?:plan|price|subscription)|\bno (?:extra |added )?charge\b/i;
+const PRICE = /\b(?:pric(?:e|es|ed|ing)|pays?|paid|charg(?:e|es|ed|ing)|fees?|subscriptions?|tiers?|per (?:seat|licen[cs]e)|how much (?:they|people|customers) pay|sells? for)\b/i;
+const SHARE = /\d\s?%\s(?:fee|commission|take rate|of (?:each|every|the))\b|\b(?:fee|commission|take rate)\s*(?:of|is|:)\s*\d/i;
+const TODAY = /\b(?:today|currently|right now|at the moment|existing (?:tool|process|solution|workflow|way|product)s?|status quo|work-?arounds?|alternatives?|competitors?|competition|competing|incumbents?|instead of|(?:switch|move|moving|switching) (?:away )?from|replac(?:e|es|ing) (?:their|the|a|an|our)|by hand|manually|spreadsheets?|cop(?:y|ies|ying)[ -]and[ -]past(?:e|es|ing))\b/i;
+const BUILD = /\b(?:build|builds|building|built|develop(?:ment|ing)?|effort|up-?front|one-?off|engineers?|engineering|developers?|devs?|ftes?|headcount|person-(?:days?|weeks?|months?))\b/i;
+const EFFORT = /(?:[$€£₹]\s?\d|\b(?:aed|usd|eur|gbp|inr|sar|rs\.?)\s?\d|\d[\d,.]*\s?(?:k|m)?\s?(?:aed|usd|eur|gbp|inr|sar|dollars?|euros?|pounds?|dirhams?|rupees?|cents?)\b)|\b(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)[ -](?:(?:full-time|senior|backend|frontend|software|product) )?(?:engineers?|developers?|devs?|designers?|people|ftes?|sprints?|person-(?:days?|weeks?|months?)|weeks?|months?)\b/i;
+const RUN = /\b(?:run|runs|running|operat(?:e|es|ing|ions?|ional)|hosting|infra|infrastructure|inference|api|tokens?|cloud|maintenance|maintain|ongoing|opex)\b/i;
+const WANTED = /\b(?:pre-?orders?|pre-?ordered|wait-?list|letters? of intent|lois?|signed (?:up|a|an)|already pay|asked (?:us )?for|requested|said (?:they|yes)|willing(?:ness)? to pay|paying pilot|pilot(?:s|ed)|in (?:the|our) (?:pilot|beta))\b/i;
+const STUDIED = /\b(?:interview(?:s|ed)?|survey(?:s|ed)?|pilot|beta|usability tests?|user research|customer calls|support tickets|analytics|we (?:asked|spoke|talked|measured|tested|analy[sz]ed|looked at|counted|tried)|told us|(?:in|from) (?:our|a|the) [^.;]{0,30}(?:data|sample|study|logs|experiment|test)|a\/b test)\b|\b(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve) (?:of|out of) (?:the |our )?(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b|\b(?:evidence|source|proof)\s*:\s*[A-Za-z0-9]/i;
+const WANTS = /\b(?:wants?|wanted|pay|paid|buy|bought|would use|uses? it|used it|keep using|asked|requests?|prefer(?:s|red)?|chose|choose|signed|yes|demand|top request)\b/i;
+const PLANNED = /\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|^\s*(?:[-*]\s*)?(?:run|do|conduct|plan) /i;
+const SPREAD = /\b(?:launch(?:es|ed|ing)?|roll(?:s|ed|ing)?[ -]?out|announc(?:e|es|ed|ing|ement)|reach(?:es)?|market(?:ing)?|promot(?:e|es|ed|ing|ion)|distribut(?:e|es|ion)|channels?|gtm|acquisition|acquire|sell|sold|invit(?:e|es|ed|ing)|tell|hear|find|discover|adoption|email (?:all|every|each|the|our)|contact)\b/i;
+const CHANNEL = /\b(?:e-?mails?|newsletters?|in-app|in-product|banners?|app store|play store|marketplaces?|sales|account managers?|customer success|partners?|resellers?|seo|search ads?|ads|advert(?:s|ising)|social media|linkedin|instagram|tiktok|youtube|facebook|whatsapp|sms|webinars?|communit(?:y|ies)|forums?|referrals?|word of mouth|outbound|cold calls?|push notifications?|website|landing pages?|blog|product hunt|slack|teams channel|events?|conferences?|influencers?|existing customers|app update|home ?page|dashboard)\b/i;
+const ADOPT = /\b(?:adopt(?:s|ed|ion|ing)?|activat(?:e|es|ed|ion)|active|us(?:e|es|ed|ing) (?:it|this|the)|usage|uptake|sign-?ups?|sign up|retention|retained?|wau|dau|mau|opt(?:ed|s)?[ -]in|turn(?:s|ed)? it on|tr(?:y|ies|ied) it|installs?|come back)\b/i;
+const TACTIC = /\b(?:onboarding (?:call|email|session|checklist)s?|tutorials?|walk-?throughs?|demos?|training|webinars?|templates?|tooltips?|nudges?|reminders?|free trials?|trial|incentives?|discounts?|referrals?|champions?|on by default|default(?:s)? (?:to )?on|pre-?filled|sample data|office hours|help (?:cent(?:er|re)|article|page)s?|product tour|quick[ -]start|follow(?:s|ing)?[ -]?up|call (?:each|every|the first)|we(?:'ll| will)? (?:set (?:it|them) up|walk|teach|train|sit with|call)|invite a|in-app (?:guide|message|tip|prompt)s?)\b/i;
+const BUSINESS = ['who pays', 'how much they pay', 'what people use today', 'what it costs to build and run', 'evidence that people want it'];
+const ADOPTION = ['how people find out about it', 'what good adoption looks like, with a number', 'what gets people to start using it'];
+
+function facts(lines) {
+  const out = [];
+  let heading = '', skip = null, columns = null;
+  for (const [n, raw] of lines.entries()) {
+    const i = n + 1, l = raw.replace(/[*`]|__/g, '').replace(/’/g, "'").trim();
+    if (!l) continue;
+    const h = l.match(/^(#+)\s+(.*)$/), name = (h ? h[2] : l).trim().replace(/[:?]+$/, '').trim();
+    if (h || ([...name].length <= 40 && !name.includes(':') && !BULLET.test(l) && [OTHER_HEAD, RISK_LINE, GOAL_HEAD, new RegExp(NOT_PLANNED.source + '$', 'i')].some(rx => rx.test(name)))) {
+      const depth = h ? h[1].length : 1;
+      if (skip === null || depth <= skip) skip = NOT_PLANNED.test(name) || RISK_HEAD.test(name) ? depth : null;
+      heading = name; columns = null;
+      continue;
+    }
+    if (skip !== null) continue;
+    if (l.startsWith('|')) {
+      const cells = l.replace(/^\|+|\|+$/g, '').split('|').map(c => c.trim());
+      if (/^[\s|:-]+$/.test(l)) {
+        if (out.length && out[out.length - 1][0] === i - 1 && columns) out.pop();  // the row above was a header, not a fact
+        continue;
+      }
+      let said;
+      if (columns === null) { columns = cells; said = cells.length === 2 ? [cells.join(': ')] : []; }
+      else said = [...cells.flatMap((c, k) => c && k < columns.length ? [`${columns[k]}: ${c}`] : []), cells.slice(0, 2).join(': ')];
+      if (said.length) out.push([i, said.join(' ; ')]);
+      continue;
+    }
+    columns = null;
+    for (const part of l.replace(BULLET, '').split(/(?<=[.;!?])\s+/)) out.push([i, heading ? `${heading}: ${part}` : part]);
+  }
+  return out.filter(([, t]) => !NOT_DECIDED.test(t) && !new RegExp(`^(?:${NOT_PLANNED.source})\\s*:`, 'i').test(t));
+}
+
+function business(said) {
+  const first = test => { const f = said.find(([, t, full]) => test(t, full)); return f ? f[0] : null; };
+  const build = first(t => BUILD.test(t) && EFFORT.test(t)), run = first(t => RUN.test(t) && MONEY.test(t));
+  const found = [first(t => PAYER.test(t)), first((t, f) => FREE.test(f) || SHARE.test(t) || PRICE.test(t) && MONEY.test(t)), first(t => TODAY.test(t)),
+    build && run && Math.min(build, run), first(t => (WANTED.test(t) || STUDIED.test(t) && WANTS.test(t)) && !PLANNED.test(t))];
+  const names = [...BUSINESS];
+  if (build && !run) names[3] = 'what it costs to run';
+  else if (run && !build) names[3] = 'what it costs to build';
+  return [names, found];
+}
+
+function adoption(said) {
+  const tests = [t => SPREAD.test(t) && CHANNEL.test(t), t => ADOPT.test(t) && /\d/.test(t), t => TACTIC.test(t)];
+  return [ADOPTION, tests.map(test => (said.find(([, t]) => test(t)) || [null])[0])];
+}
+
+function splitUp([names, found]) {
+  const missing = names.filter((_, k) => !found[k]), there = names.flatMap((n, k) => found[k] ? [`${n} (line ${found[k]})`] : []);
+  return [missing, [`Missing: ${missing.join('; ')}.`, ...(there.length ? [`Already there: ${there.join('; ')}.`] : [])]];
+}
+
 function details(b, most = 5) {
   const d = b.details || [];
+  if (typeof d[0] === 'string') return d;
   return [...d.slice(0, most).map(g => `Line ${g.line}, "${g.risk}": needs ${join(g.missing)}.`), ...(d.length > most ? [`And ${d.length - most} more.`] : [])];
 }
 
@@ -283,6 +360,24 @@ function review(text) {
       'For each risk, say how you will spot it, what you fall back to and who owns it.');
     burns[burns.length - 1].details = gaps;
   }
+
+  // would anybody pay for it, and how would they start using it?
+  const said = facts(lines).map(([i, t]) => [i, t.replace(NEGATED, ' '), t]);
+  const [money, moneyNotes] = splitUp(business(said)), [use, useNotes] = splitUp(adoption(said));
+  if (money.length) {
+    const k = money.length;
+    burn('business', 3 * k, null, k === 5 ? "It never says who would pay for this, or why. Building it is cheap now. Building the wrong thing still isn't." :
+      k === 1 ? `The business case is missing ${money[0]}. Finance will find it in about four seconds.` : `The business case has ${k} holes in it. Finance will find them in about four seconds.`,
+      'Say who pays, how much, what they use today and what it costs to build and run. Then say how you know. For an internal tool, say whose budget it is.');
+    burns[burns.length - 1].details = moneyNotes;
+  } else wins.push('It makes a business case, with evidence.');
+  if (use.length) {
+    const k = use.length;
+    burn('adoption', 3 * k, null, k === 3 ? 'It ships, and then people find out about it by magic.' : k === 1 ? `The launch plan is missing ${use[0]}. Shipped and used are different words.` : 'The launch plan is mostly the word "launch".',
+      'Say how people hear about it, what share of them using it counts as good, by when, and what gets them to start.');
+    burns[burns.length - 1].details = useNotes;
+  } else wins.push('It says how people will find it, start using it and what good looks like.');
+
   if (section("users?|audience|persona|customers?|who (?:is|it)")) wins.push('It names who this is for.');
   else burn('user', 9, null, 'It is for "users", a group that includes everyone and describes no one.', 'Name one specific person and what they are trying to get done.');
   if (DATE.test(all)) wins.push('It has a date.');
@@ -312,13 +407,19 @@ function review(text) {
   else if (n > 3000) burn('long', 8, null, `${n.toLocaleString('en-US')} words. The only one who will finish it is the AI you ask to summarise it.`, 'Put a one-page version on top and move the rest to an appendix.');
 
   burns.sort((a, b) => b.cost - a.cost);
-  const score = Math.max(0, halfEven(100 - 0.75 * burns.reduce((s, b) => s + b.cost, 0)));
+  let score = Math.max(0, halfEven(100 - 0.75 * burns.reduce((s, b) => s + b.cost, 0)));
+  // a tidy spec for something nobody has shown they want does not get a top grade
+  const kase = burns.find(b => b.id === 'business');
+  if (kase) {
+    const [cap, why] = kase.cost === 15 ? [77, 'Without any business case, C is the best grade it can get.'] : kase.details[0].includes(BUSINESS[4]) ? [89, 'Without evidence, B is the best grade it can get.'] : [100, ''];
+    if (score > cap) { score = cap; kase.details.push(why); }
+  }
   const grade = [[90, 'A'], [78, 'B'], [64, 'C'], [48, 'D'], [0, 'F']].find(g => score >= g[0])[1];
   return { title, score, grade, verdict: VERDICT[grade], words: n, burns, wins };
 }
 </script>
 <script>
-const SAMPLE = "# SmartInbox: suggested replies\n\nOwner: Sam Lee. Target: 14 April.\n\n## Problem\n\nSupport agents at small online shops answer the same questions about delivery and returns all day. They copy old replies, change the name and hope they caught everything.\n\n## Who it is for\n\nDana runs support on her own for a shop that sells bikes.\n\n## Goal\n\nMake support seamless and help agents reply faster.\n\n## What we will build\n\n- AI writes a suggested reply under each ticket\n- Dana edits it and presses send\n- Setup is easy and the design is intuitive\n- A robust dashboard for team leads\n- Slack support: TBD\n\n## Non-goals\n\n- Sending replies automatically\n\n## Risks\n\n- Shop policies change and the replies go stale.\n";
+const SAMPLE = "# SmartInbox: suggested replies\n\nOwner: Sam Lee. Target: 14 April.\n\n## Problem\n\nSupport agents at small online shops answer the same questions about delivery and returns all day. Today they copy old replies, change the name and hope they caught everything.\n\n## Who it is for\n\nDana runs support on her own for a shop that sells bikes.\n\n## Goal\n\nMake support seamless and help agents reply faster.\n\n## What we will build\n\n- AI writes a suggested reply under each ticket\n- Dana edits it and presses send\n- Setup is easy and the design is intuitive\n- A robust dashboard for team leads\n- Slack support: TBD\n\n## Who pays\n\nThe shop owner, as a paid add-on.\n\n## Launch\n\nWe will email every shop and show a short demo.\n\n## Non-goals\n\n- Sending replies automatically\n\n## Risks\n\n- Shop policies change and the replies go stale.\n";
 const INK = { A: '#1b7f4b', B: '#3b7a1e', C: '#b26a00', D: '#c2410c', F: '#c81e1e' };
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
