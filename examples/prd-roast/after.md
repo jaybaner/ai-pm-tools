@@ -6,6 +6,10 @@ Owner: Sam Lee. Target: 14 April.
 
 Support agents at small online shops answer the same five questions all day. In our made-up sample, 60% of tickets are about delivery or returns, and each one takes 4 minutes.
 
+## Why this problem
+
+We chose it over two others: slow refunds and late review requests. Each is under 15% of tickets.
+
 ## Who it is for
 
 Dana answers 80 tickets a day on her own. She wants to finish by 5pm without copying and pasting.

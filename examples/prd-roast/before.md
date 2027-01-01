@@ -20,7 +20,7 @@ Make support seamless and help agents reply faster.
 - Dana edits it and presses send
 - Setup is easy and the design is intuitive
 - A robust dashboard for team leads
-- Slack support: TBD
+- Slack support
 
 ## Who pays
 
