@@ -16,7 +16,7 @@ import textwrap
 from html import escape
 from pathlib import Path
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 BUZZ = ["leverage", "seamless", "seamlessly", "delight", "delightful", "synergy", "robust", "best-in-class", "world-class",
         "cutting-edge", "revolutionary", "revolutionize", "game-changing", "game changer", "empower", "holistic", "frictionless",
@@ -34,7 +34,7 @@ AI = re.compile(r"\b(ai|llm|gpt|claude|gemini|copilot|chatbot|machine learning|g
 RISK_HEAD = r"(?<![A-Za-z-])risks?(?![A-Za-z-])|what could go wrong|pre-?mortem"
 MITIGATION_HEAD = r"mitigat|contingenc|monitoring"
 RISK_LINE = r"^(?:\d+[.)]?\s*)?(?:[a-z]+ )?risks?(?:\s*(?:and|&|/|,|\+)\s*[a-z ]+)?\s*:?$"  # a heading with no # in front, as pasted from a doc
-OTHER_HEAD = r"^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|business (?:case|model)|commercials?|commercial viability|viability|go-?to-?market(?: plan)?|gtm(?: plan)?|adoption(?: plan)?|costs?(?: to [a-z ]+)?|evidence|alternatives|competition|competitors|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|/|,)\s*.*)?\s*:?$"
+OTHER_HEAD = r"^(?:\d+[.)]\s*)?(?:the )?(?:problem(?: statement)?|goals?|objectives?|(?:target )?(?:users?|audience|customers?)|user stories|non-?goals?|(?:out of |in )?scope|timeline|milestones?|(?:success |key )?metrics?|success(?: metrics| criteria)?|(?:[a-z-]+ )?requirements?|(?:proposed )?solution|appendix|launch(?: plan)?|open questions?|dependenc(?:y|ies)|overview|background|context|what we.*|who .*|when .*|how .*|next steps?|roll-?out(?: plan)?|pricing|business (?:case|model)|commercials?|commercial viability|viability|why this(?: [a-z ]+)?|prioriti[sz]ation|(?:alternatives|options|problems) (?:we )?(?:considered|weighed|rejected)|go-?to-?market(?: plan)?|gtm(?: plan)?|adoption(?: plan)?|costs?(?: to [a-z ]+)?|evidence|alternatives|competition|competitors|design|assumptions?|approvals?|sign-?off|stakeholders?|team)(?:\s*(?:and|&|/|,)\s*.*)?\s*:?$"
 GOAL_HEAD = r"^(?:\d+[.)]?\s*)?(?!non)(?:[a-z]+ )?(?:metrics?|success|goals?|targets?|kpis?|objectives?|okrs?)(?: (?:metrics?|criteria|measures?))?(?:\s*(?:and|&|/|,)\s*[a-z ]+)?\s*:?$"
 ARROW = r"\d[\d.,]*\s*%?\s*(?:→|->|=>)\s*[$€£]?\d"
 SEP = r"(?:\s*[:=]|\s+[–—-](?=\s))\s*"
@@ -230,10 +230,12 @@ OURSELVES = r"\b(?:stakeholders?|vendors?|engineers|developers|designers|supplie
 WANTS = r"\b(?:wants?|wanted|pay|paid|buy|switch|would (?:use|pay|buy|switch|choose|recommend)|uses? it|used it|prefer(?:s|red)?|chosen?|yes|need(?:s|ed)?)\b"
 GUESS = r"\b(?:we|i|ceo|team|pm|sales) (?:all )?(?:think|thinks|believe|believes|assume|assumes|guess|expect|expects|hope|hopes|feel|feels)\b|\b(?:assum(?:e|ed|es|ing|ptions?)|hypothes[ie]s|gut feel(?:ing)?|obviously|surely|must|should|prove|validate|forecast|projected|after launch|lets?|can|ask if|(?:see|check|find out|learn) (?:if|whether)|good looks like)\b|(?:^|: )(?:when|once|if) |^(?![^:]*\b(?:problem|research|evidence|findings)\b)[^:]{0,40}\b(?:goals?|targets?|success|metrics?|kpis?|objectives?|requirements?|what we will build|solution|features?)\b[^:]{0,40}:"
 NOBODY = r"(?<![\d.,])0 (?:of|out of|in|people|users|customers)\b|\b(?:zero|none|nobody|no one|nothing)\b|\bno (?:[a-z]+ ){1,2}(?:has|have|had|said|asked|would|wanted)\b|\b(?:would not|wouldn't|did not want|didn't want|don't want|do not want|refused)\b|\bonly (?:\d|an?\b|one|two|a few)"
+CHOSEN = r"\b(?:we|team|i) (?:chose|picked|prioriti[sz]ed|ranked|selected|put|are (?:doing|solving|fixing)) (?:this(?: (?:one|problem|idea|bet|first))?|it|(?:the|our) [a-z -]{0,40}(?:problem|issue|idea|bet|opportunity))\b[^.;]{0,40}\b(?:over|ahead of|above|instead of|rather than|before|from)\b|\b(?:this|it|problem|idea) (?:(?:was|is) )?(?:chosen|picked|prioriti[sz]ed|ranked|beat|beats|won|wins|came (?:first|top))\b[^.;]{0,40}\b(?:(?:over|ahead of|above|instead of|rather than|before|from)|out of|of|beat|beats|against)\b|\b(?:this|it) beats? [a-z]|\bwe (?:considered|weighed|compared|ranked|looked at|scored)\b[^.;]{0,60}\b(?:problems|options|ideas|opportunities|requests|alternatives|bets)\b|\bwe (?:parked|passed over|deprioriti[sz]ed|put off|said no to|turned down)\b|\b(?:problems|options|alternatives|ideas|opportunities) (?:we )?(?:considered|weighed|rejected|passed over|parked)\s*:\s*[A-Za-z0-9]|\bwhy this(?: (?:one|problem|first|now|and not [a-z ]+))?\s*:\s*[A-Za-z0-9]|\b(?:chosen|picked) over\s*:\s*[A-Za-z0-9]|\bopportunity cost\s*:\s*[A-Za-z0-9]"
+NOT_CHOSEN = r"\b(?:no|not|never|without|didn't|did not|haven't|have not|nobody|none)\b[^.;]{0,30}\b(?:consider|compar|weigh|rank|prioriti|cho|pick|alternative|option|other)|:\s*(?:none|nothing)\b"
 PLANNED = r"\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|(?:^|: )\s*(?:[-*]\s*)?(?:run|do|conduct|plan|send|ask|find|recruit|talk to|speak to|(?:interview|survey|call|pilot with) (?:\d|at least|some)) |\b(?:pilot|beta|trial|test|survey) (?:starts|begins|runs|will)\b"
 SPREAD = r"\b(?:launch(?:es|ed|ing)?|roll(?:s|ed|ing)?[ -]?out|announc(?:e|es|ed|ing|ement)|reach(?:es)?|market(?:ing)?|promot(?:e|es|ed|ing|ion)|distribut(?:e|es|ion)|channels?|gtm|acquisition|acquire|sell|sold|invit(?:e|es|ed|ing)|tell|hear|find|discover|adoption|email (?:all|every|each|the|our)|contact)\b"
 CHANNEL = r"\b(?:e-?mails?|newsletters?|in-app|in-product|banners?|app store|play store|marketplaces?|sales|account managers?|customer success|partners?|resellers?|seo|search ads?|ads|advert(?:s|ising)|social media|linkedin|instagram|tiktok|youtube|facebook|whatsapp|sms|webinars?|communit(?:y|ies)|forums?|referrals?|word of mouth|outbound|cold calls?|push notifications?|website|landing pages?|blog|product hunt|slack|teams channel|events?|conferences?|influencers?|existing customers|app update|home ?page|dashboard)\b"
-ADOPT = r"\b(?:adopt(?:s|ed|ion|ing)?|activat(?:e|es|ed|ion)|active|us(?:e|es|ed|ing) (?:it|this|the)|usage|uptake|sign-?ups?|sign up|retention|retained?|wau|dau|mau|opt(?:ed|s)?[ -]in|turn(?:s|ed)? it on|tr(?:y|ies|ied) it|installs?|come back)\b"
+ADOPT = r"\d\s?% of (?:[a-z-]+ ){1,4}(?:use|using|try|trying) [a-z]|\b(?:adopt(?:s|ed|ion|ing)?|activat(?:e|es|ed|ion)|active|us(?:e|es|ed|ing) (?:it|this|the)|usage|uptake|sign-?ups?|sign up|retention|retained?|wau|dau|mau|opt(?:ed|s)?[ -]in|turn(?:s|ed)? it on|tr(?:y|ies|ied) it|installs?|come back)\b"
 TACTIC = r"\b(?:onboarding (?:call|email|session|checklist)s?|tutorials?|walk-?throughs?|demos?|training|webinars?|templates?|tooltips?|nudges?|reminders?|free trials?|trial|incentives?|discounts?|referrals?|champions?|on by default|default(?:s)? (?:to )?on|pre-?filled|sample data|office hours|help (?:cent(?:er|re)|article|page)s?|product tour|quick[ -]start|follow(?:s|ing)?[ -]?up|call (?:each|every|the first)|we(?:'ll| will)? (?:set (?:it|them) up|walk|teach|train|sit with|call)|invite a|in-app (?:guide|message|tip|prompt)s?)\b"
 BUSINESS = ["who pays", "how much they pay", "what people use today", "what it costs to build and run", "evidence that people want it"]
 EXAMPLE = 'Evidence means something people did or said, with a number, such as "9 of 12 owners said they would pay".'
@@ -285,7 +287,7 @@ def facts(lines):
 def is_evidence(t):
     """True for something people did or said, with a number. Plans, guesses, features and targets do not count."""
     has = lambda rx, x: re.search(rx, x, re.I) is not None
-    return has(SOME, re.sub(MONEY, " ", t, flags=re.I)) and (has(DID, t) or has(ACTED, t) and has(CROWD, t) or has(STUDIED, t) and (has(WANTS, t) or has(ACTED, t) or has(MEASURED, t))) and not (has(PLANNED, t) or has(GUESS, t) or has(NOBODY, t) or has(OURSELVES, t))
+    return has(SOME, re.sub(MONEY, " ", t, flags=re.I)) and (has(DID, t) or has(ACTED, t) and has(CROWD, t) or has(STUDIED, t) and (has(WANTS, t) or has(ACTED, t) or has(MEASURED, t))) and not (has(PLANNED, t) or has(GUESS, t) or has(NOBODY, t) or has(OURSELVES, t) or has(CHOSEN, t))
 
 
 def business(said):
@@ -433,6 +435,12 @@ def review(text):
 
     # would anybody pay for it, and how would they start using it?
     said = [(i, re.sub(NEGATED, " ", t, flags=re.I), t) for i, t in facts(s.lines)]
+    pick = next((i for i, _, t in said if re.search(CHOSEN, t, re.I) and not re.search(NOT_CHOSEN, t, re.I)), None)
+    if pick:
+        wins.append("It says what this problem was chosen over.")
+    else:
+        burn("choice", 3, None, "It never says what this problem beat. Something else lost, and its owner is in the meeting.",
+             "Add one line: what else you could have worked on, and why this came first.")
     names, found = business(said)
     missing, notes = split_up(names, found)
     if BUSINESS[4] in missing:
