@@ -17,9 +17,13 @@ Roast the document, never the person who wrote it.
 2. Read the spec yourself. Drop any roast that is a false alarm, and say that you dropped it.
 3. Add up to three roasts of your own about what only a reader can see: a goal the plan does not serve, a
    requirement nobody asked for, a metric that can be gamed. Quote the line each one is about.
-4. Test the business case yourself. For who pays, the price, what people use today and the cost, quote the evidence
-   the spec gives for each and say if it is strong, weak or missing. "We think" is not evidence. Do the same for the
-   adoption target: would the launch plan plausibly reach it?
+4. Test the business case yourself, one claim at a time: who pays, the price, what people use today, the cost to build
+   and run, and the adoption target. For each, quote the evidence the spec gives and call it one of:
+   - **Strong:** people did something, such as paid, signed or came back. Or a named study with numbers.
+   - **Weak:** people said something, or the number has no source. Interest in a feature is not willingness to pay.
+   - **Missing:** a claim with nothing behind it, or no claim at all. "We think" is missing.
+   Check that the evidence is about that claim and not a nearby one, and look for lines elsewhere in the spec that
+   contradict it. If the script says evidence is missing and you can quote some, say the script was wrong.
 5. Reply with the grade, the roasts and one plain fix for each. Say what is good about it too.
 6. Offer to rewrite the weakest section. Never invent facts: leave a marked gap where a number, name or date is missing.
 
