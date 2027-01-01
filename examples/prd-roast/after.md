@@ -20,6 +20,21 @@ Cut the median reply time from 4 minutes to 2 minutes for delivery and returns t
 - Dana edits it and presses send. Nothing is sent without her.
 - A thumbs down that removes the suggestion and records why
 
+## Business case
+
+- Who pays: the shop owner, as an add-on to the help desk plan.
+- Price: $29 a month per shop.
+- What they use today: saved replies, copied and pasted by hand.
+- Cost to build: two engineers for six weeks, about $40,000.
+- Cost to run: about $3 a month per shop in AI fees.
+- Evidence: we interviewed 12 shop owners. 7 of the 12 said they would pay $29, and 3 have signed up for the pilot.
+
+## Launch and adoption
+
+- We email the 400 shops already on the help desk plan and put a banner in their inbox.
+- Good looks like 120 shops using it every week, 8 weeks after launch.
+- Each shop gets a 15-minute onboarding call and a 14-day free trial.
+
 ## Non-goals
 
 - Sending replies automatically
