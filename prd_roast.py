@@ -16,7 +16,7 @@ import textwrap
 from html import escape
 from pathlib import Path
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 BUZZ = ["leverage", "seamless", "seamlessly", "delight", "delightful", "synergy", "robust", "best-in-class", "world-class",
         "cutting-edge", "revolutionary", "revolutionize", "game-changing", "game changer", "empower", "holistic", "frictionless",
@@ -208,26 +208,35 @@ def risk_gaps(lines):
 # The business check and the adoption check. Each pattern is tried on one sentence at a time, with its heading in front.
 # Shared, letter for letter, with docs/prd-roast/index.html.
 NOT_PLANNED = r"non-?goals?|out of scope|not doing|won't do|not in scope|open questions?"
+FOUND_HEAD = r"^(?:\d+[.)]\s*)?(?:[a-z]+ ){0,2}(?:research|findings|insights|pain points|validation)(?: [a-z]+)?$"
 NOT_DECIDED = r"(?<![A-Za-z])(?:tbd|tbc|todo|unknown|unclear|undecided|unsure|to be (?:decided|confirmed|defined|agreed)|figure out|(?:don't|do not|haven't|have not|cannot|can't|nobody has|no one has) (?:yet )?(?:know|decided|agreed|set|priced|estimated|asked|worked|tested|spoken|talked))(?![A-Za-z])|\?\s*$|\?\?|:\s*(?:none|nothing|nobody|no one|n/a|no|-+)(?![A-Za-z-])"
 COUNT = r"(?:\d[\d.,]*|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)"
 MONEY = r"(?:[$€£₹]\s?\d|\b(?:aed|usd|eur|gbp|inr|sar|rs\.?)\s?\d|\d[\d,.]*\s?(?:k|m)?\s?(?:aed|usd|eur|gbp|inr|sar|dollars?|euros?|pounds?|dirhams?|rupees?|cents?)\b)"
-PAYER = r"\b(?:who (?:pays|is paying|will pay|buys)(?: for (?:it|this))?|payers?|(?:economic )?buyers?|budget (?:owners?|holders?)|paying customers?)\s*(?::|=|\bis\b|\bare\b|[–—-]\s)\s*[A-Za-z]|\b(?:paid for by|funded by|billed to|charged to|comes out of|out of the [a-z ]{2,30}budget|(?:sell|sold) (?:it |this )?to|we(?:'ll| will)? (?:charge|bill|invoice))\b|(?:^|[^A-Za-z-])(?!(?:who|and|or|to|not|nobody) )[a-z-]+ (?:already |now |will |would )?(?:pays?|paid)(?= (?:us|for (?:it|this|the|a)|extra|monthly|yearly|annually|per|an?|nothing|up to|about|around|between)\b| [$€£₹\d]| (?:aed|usd|eur|gbp|inr|sar)\b|\s*[.,;:]|\s*$)"
+PAYER = r"\b(?:who (?:pays|is paying|will pay|buys)(?: for (?:it|this))?|payers?|(?:economic )?buyers?|budget (?:owners?|holders?)|paying customers?)\s*(?::|=|\bis\b|\bare\b|[–—-]\s)\s*[A-Za-z]|\b(?:paid for by|funded by|billed to|charged to|comes out of|out of the [a-z ]{2,30}budget|(?:sell|sold) (?:it |this )?to|we(?:'ll| will)? (?:charge|bill|invoice))\b|(?:^|[^A-Za-z-])(?!(?:who|and|or|to|not|nobody) )[a-z-]+ (?:already |now |will |would )?(?:pays?|paid)(?= (?:us|for (?:it|this|the|a)|extra|monthly|yearly|annually|per|an?|nothing|up to|about|around|between)\b| [$€£₹\d]| (?:aed|usd|eur|gbp|inr|sar)\b)"
 FREE = r"\bfree (?:for|with|tier|plan|of charge|to use)\b|\bincluded in (?:the|their|every|all|our)\b[^.;]*\b(?:plan|price|subscription)|\bno (?:extra |added )?charge\b"
 PRICE = r"\b(?:pric(?:e|es|ed|ing)|pays?|paid|charg(?:e|es|ed|ing)|fees?|subscriptions?|tiers?|per (?:seat|licen[cs]e)|how much (?:they|people|customers) pay|sells? for)\b"
-SHARE = r"\d\s?%\s(?:fee|commission|take rate|of (?:each|every|the))\b|\b(?:fee|commission|take rate)\s*(?:of|is|:)\s*\d"
+SHARE = r"\d\s?%\s(?:fee|commission|take rate|of (?:each|every|the))\b|\b(?:fees?|commissions?|take rate)\s*(?:of|is|are|:)\s*\d"
 TODAY = r"\b(?:today|currently|right now|at the moment|existing (?:tool|process|solution|workflow|way|product)s?|status quo|work-?arounds?|alternatives?|competitors?|competition|competing|incumbents?|instead of|(?:switch|move|moving|switching) (?:away )?from|replac(?:e|es|ing) (?:their|the|a|an|our)|by hand|manually|spreadsheets?|cop(?:y|ies|ying)[ -]and[ -]past(?:e|es|ing))\b"
 BUILD = r"\b(?:build|builds|building|built|develop(?:ment|ing)?|effort|up-?front|one-?off|engineers?|engineering|developers?|devs?|ftes?|headcount|person-(?:days?|weeks?|months?))\b"
 EFFORT = MONEY + r"|\b" + COUNT + r"[ -](?:(?:full-time|senior|backend|frontend|software|product) )?(?:engineers?|developers?|devs?|designers?|people|ftes?|sprints?|person-(?:days?|weeks?|months?)|weeks?|months?)\b"
 RUN = r"\b(?:run|runs|running|operat(?:e|es|ing|ions?|ional)|hosting|infra|infrastructure|inference|api|tokens?|cloud|maintenance|maintain|ongoing|opex)\b"
-WANTED = r"\b(?:pre-?orders?|pre-?ordered|wait-?list|letters? of intent|lois?|signed (?:up|a|an)|already pay|asked (?:us )?for|requested|said (?:they|yes)|willing(?:ness)? to pay|paying pilot|pilot(?:s|ed)|in (?:the|our) (?:pilot|beta))\b"
-STUDIED = r"\b(?:interview(?:s|ed)?|survey(?:s|ed)?|pilot|beta|usability tests?|user research|customer calls|support tickets|analytics|we (?:asked|spoke|talked|measured|tested|analy[sz]ed|looked at|counted|tried)|told us|(?:in|from) (?:our|a|the) [^.;]{0,30}(?:data|sample|study|logs|experiment|test)|a/b test)\b|\b" + COUNT + r" (?:of|out of) (?:the |our )?" + COUNT + r"\b|\b(?:evidence|source|proof)\s*:\s*[A-Za-z0-9]"
-WANTS = r"\b(?:wants?|wanted|pay|paid|buy|bought|would use|uses? it|used it|keep using|asked|requests?|prefer(?:s|red)?|chose|choose|signed|yes|demand|top request)\b"
-PLANNED = r"\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|^\s*(?:[-*]\s*)?(?:run|do|conduct|plan) "
+SOME = r"\b(?:\d[\d.,]*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|dozens?|hundreds|half)\b"
+DID = r"\b(?:pre-?(?:paid|ordered|orders?)|(?:wait|waiting)[ -]?list|letters? of intent|lois?|deposits?|signed|sign-?ups|renewed|renewals?|re-?ordered|joined|subscribed|clicked|upvoted|votes|upvotes|requested|requests for|most[ -]requested|(?:ask|asks|asked|asking|begged) (?:us )?for|bought|purchased|already pay|\d+\s?% (?:of )?(?:[a-z-]+ ){0,3}?(?:want|prefer|would (?:pay|buy|use|switch))|paying (?:customers?|users?|pilots?)|paid (?:for|us|up)|offered to pay|came back|come back|still us(?:e|ing)|kept using|keep using|switched|chose|said yes|lost [^.;]{0,20}(?:deals?|sales|customers?)|deals? lost|(?:reason|why) (?:for leaving|they (?:left|leave|cancel(?:led)?))|(?:built|hacked together|made) their own)\b"
+STUDIED = r"\b(?:interview(?:s|ed|ees?)?|survey(?:s|ed)?|respondents|pilot|beta|testers?|usability tests?|user research|customer calls|trial|we (?:asked|spoke|talked|tested|showed|called|visited|met)|told us|experiment|fake[ -]door|smoke test|concierge|a/b test)\b|\b(?:\d[\d.,]*\s?%?|" + COUNT + r") (?:of|out of|in) (?:the |our |all |every )?(?:\d|" + COUNT + r"\b)|\b(?:evidence|proof)\s*:"
+ACTED = r"\b(?:said|told|asked|wanted|agreed|offered|tried|applied|signed|upgraded|extended|renewed|bought|sold|paid|prepaid|left|kept|chose|picked|preferred|switched|joined|registered|enrolled|downloaded|clicked|visited|complained|cancell?ed|churned|returned|came|completed|finished|used (?:it|this|the)|voted|backed|pledged|raised|logged|reported|flagged|ordered|booked|reserved|donated|subscribed|replied|responded|confirmed|requested|invited|shared|recommended|rated|committed|mentioned|named|described|admitted|stayed|converted|opted|spent|hired|begged|wrote|emailed|queued|showed up|turned up)\b"
+CROWD = r"(?:\d[\d.,]*\s?%?|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|dozens?|hundreds|half|a (?:third|quarter)))\s+(?:of\s+)?(?:(?:the|our|all|every|those|them)\s+)?(?:[A-Za-z-]+\s+){0,3}?(?:[A-Za-z-]+s|people)\b|\b\d+\s?%|\b\d+ (?:had|have|said|asked|wanted|signed|paid|agreed|tried|booked|bought|left|kept|chose)\b"
+MEASURED = r"\b(?:was|were|rose|fell|grew|went|had)\b"
+OURSELVES = r"\b(?:stakeholders?|vendors?|engineers|developers|designers|suppliers|(?:our|the) team|bugs?|issues?|servers?|(?:shown|sent|visible|available|displayed) to|(?:we|team) (?:fixed|shipped|migrated|released|interviewed \d+ (?:candidates|agencies)))\b"
+WANTS = r"\b(?:wants?|wanted|pay|paid|buy|switch|would (?:use|pay|buy|switch|choose|recommend)|uses? it|used it|prefer(?:s|red)?|chosen?|yes|need(?:s|ed)?)\b"
+GUESS = r"\b(?:we|i|ceo|team|pm|sales) (?:all )?(?:think|thinks|believe|believes|assume|assumes|guess|expect|expects|hope|hopes|feel|feels)\b|\b(?:assum(?:e|ed|es|ing|ptions?)|hypothes[ie]s|gut feel(?:ing)?|obviously|surely|must|should|prove|validate|forecast|projected|after launch|lets?|can|ask if|(?:see|check|find out|learn) (?:if|whether)|good looks like)\b|(?:^|: )(?:when|once|if) |^(?![^:]*\b(?:problem|research|evidence|findings)\b)[^:]{0,40}\b(?:goals?|targets?|success|metrics?|kpis?|objectives?|requirements?|what we will build|solution|features?)\b[^:]{0,40}:"
+NOBODY = r"(?<![\d.,])0 (?:of|out of|in|people|users|customers)\b|\b(?:zero|none|nobody|no one|nothing)\b|\bno (?:[a-z]+ ){1,2}(?:has|have|had|said|asked|would|wanted)\b|\b(?:would not|wouldn't|did not want|didn't want|don't want|do not want|refused)\b|\bonly (?:\d|an?\b|one|two|a few)"
+PLANNED = r"\b(?:we|team|pm) (?:will|plan to|are going to|want to|need to|hope to)\b|\bwe'll\b|(?:^|: )\s*(?:[-*]\s*)?(?:run|do|conduct|plan|send|ask|find|recruit|talk to|speak to|(?:interview|survey|call|pilot with) (?:\d|at least|some)) |\b(?:pilot|beta|trial|test|survey) (?:starts|begins|runs|will)\b"
 SPREAD = r"\b(?:launch(?:es|ed|ing)?|roll(?:s|ed|ing)?[ -]?out|announc(?:e|es|ed|ing|ement)|reach(?:es)?|market(?:ing)?|promot(?:e|es|ed|ing|ion)|distribut(?:e|es|ion)|channels?|gtm|acquisition|acquire|sell|sold|invit(?:e|es|ed|ing)|tell|hear|find|discover|adoption|email (?:all|every|each|the|our)|contact)\b"
 CHANNEL = r"\b(?:e-?mails?|newsletters?|in-app|in-product|banners?|app store|play store|marketplaces?|sales|account managers?|customer success|partners?|resellers?|seo|search ads?|ads|advert(?:s|ising)|social media|linkedin|instagram|tiktok|youtube|facebook|whatsapp|sms|webinars?|communit(?:y|ies)|forums?|referrals?|word of mouth|outbound|cold calls?|push notifications?|website|landing pages?|blog|product hunt|slack|teams channel|events?|conferences?|influencers?|existing customers|app update|home ?page|dashboard)\b"
 ADOPT = r"\b(?:adopt(?:s|ed|ion|ing)?|activat(?:e|es|ed|ion)|active|us(?:e|es|ed|ing) (?:it|this|the)|usage|uptake|sign-?ups?|sign up|retention|retained?|wau|dau|mau|opt(?:ed|s)?[ -]in|turn(?:s|ed)? it on|tr(?:y|ies|ied) it|installs?|come back)\b"
 TACTIC = r"\b(?:onboarding (?:call|email|session|checklist)s?|tutorials?|walk-?throughs?|demos?|training|webinars?|templates?|tooltips?|nudges?|reminders?|free trials?|trial|incentives?|discounts?|referrals?|champions?|on by default|default(?:s)? (?:to )?on|pre-?filled|sample data|office hours|help (?:cent(?:er|re)|article|page)s?|product tour|quick[ -]start|follow(?:s|ing)?[ -]?up|call (?:each|every|the first)|we(?:'ll| will)? (?:set (?:it|them) up|walk|teach|train|sit with|call)|invite a|in-app (?:guide|message|tip|prompt)s?)\b"
 BUSINESS = ["who pays", "how much they pay", "what people use today", "what it costs to build and run", "evidence that people want it"]
+EXAMPLE = 'Evidence means something people did or said, with a number, such as "9 of 12 owners said they would pay".'
 ADOPTION = ["how people find out about it", "what good adoption looks like, with a number", "what gets people to start using it"]
 
 
@@ -239,11 +248,13 @@ def facts(lines):
     out, heading, skip, columns = [], "", None, None
     for i, raw in enumerate(lines, 1):
         l = re.sub(r"[*`]|__", "", raw).replace("’", "'").strip()
+        l = re.sub(r"\[[^\]]{3,}\](?!\()", " ", l).strip()  # "[add a quote here]" is a blank in a template
         if not l:
             continue
         h = re.match(r"^(#+)\s+(.*)$", l)
         name = (h.group(2) if h else l).strip().rstrip(":?").strip()
-        if h or (len(name) <= 40 and ":" not in name and not re.search(BULLET, l) and any(re.search(rx, name, re.I) for rx in (OTHER_HEAD, RISK_LINE, GOAL_HEAD, NOT_PLANNED + "$"))):
+        name = re.sub(r"^(?:(?:step|phase|part|section) )?\d+(?:\.\d+)*[.):]?\s+", "", name, flags=re.I)  # a section number is not a count
+        if h or re.search(r"^appendi(?:x|ces)\b", name, re.I) or (len(name) <= 40 and ":" not in name and (re.match(r"[0-9]", l) or not re.search(BULLET, l)) and any(re.search(rx, name, re.I) for rx in (OTHER_HEAD, RISK_LINE, GOAL_HEAD, FOUND_HEAD, NOT_PLANNED + "$"))):
             depth = len(h.group(1)) if h else 1
             if skip is None or depth <= skip:
                 skip = depth if re.search(NOT_PLANNED, name, re.I) or re.search(RISK_HEAD, name, re.I) else None
@@ -271,6 +282,12 @@ def facts(lines):
     return [(i, t) for i, t in out if not re.search(NOT_DECIDED, t, re.I) and not re.search(r"^(?:" + NOT_PLANNED + r")\s*:", t, re.I)]
 
 
+def is_evidence(t):
+    """True for something people did or said, with a number. Plans, guesses, features and targets do not count."""
+    has = lambda rx, x: re.search(rx, x, re.I) is not None
+    return has(SOME, re.sub(MONEY, " ", t, flags=re.I)) and (has(DID, t) or has(ACTED, t) and has(CROWD, t) or has(STUDIED, t) and (has(WANTS, t) or has(ACTED, t) or has(MEASURED, t))) and not (has(PLANNED, t) or has(GUESS, t) or has(NOBODY, t) or has(OURSELVES, t))
+
+
 def business(said):
     """Line numbers for who pays, how much, what they use today, what it costs and the evidence. None where it is missing."""
     def first(test):
@@ -282,7 +299,7 @@ def business(said):
              first(lambda t, f: has(FREE, f) or has(SHARE, t) or has(PRICE, t) and has(MONEY, t)),
              first(lambda t, f: has(TODAY, t)),
              build and run and min(build, run),
-             first(lambda t, f: (has(WANTED, t) or has(STUDIED, t) and has(WANTS, t)) and not has(PLANNED, t))]
+             first(lambda t, f: is_evidence(f))]
     names = list(BUSINESS)
     if build and not run:
         names[3] = "what it costs to run"
@@ -418,6 +435,8 @@ def review(text):
     said = [(i, re.sub(NEGATED, " ", t, flags=re.I), t) for i, t in facts(s.lines)]
     names, found = business(said)
     missing, notes = split_up(names, found)
+    if BUSINESS[4] in missing:
+        notes.insert(1, EXAMPLE)
     if missing:
         k = len(missing)
         burn("business", 3 * k, None, "It never says who would pay for this, or why. Building it is cheap now. Building the wrong thing still isn't." if k == 5 else

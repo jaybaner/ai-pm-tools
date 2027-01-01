@@ -25,7 +25,7 @@ It checks for a real goal, a problem, a named user, non-goals, risks, an owner a
 
 Then it asks whether anyone would want the thing:
 
-- **Business case:** who pays, how much, what they use today, what it costs to build and run, and evidence that people want it. A spec with none of these gets a C at best. A spec with no evidence gets a B at best.
+- **Business case:** who pays, how much, what they use today, what it costs to build and run, and evidence that people want it: something they did or said, with a number. A spec with none of these gets a C at best. A spec with no evidence gets a B at best.
 - **Launch and adoption:** how people hear about it, what good adoption looks like as a number, and what gets them to start.
 
 - [Before](examples/prd-roast/before.md): a made-up spec with some good parts and some holes
