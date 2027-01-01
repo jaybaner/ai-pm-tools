@@ -200,6 +200,138 @@ CASES = [  # who Pays, pRice, Today, Cost, Evidence, then Reach, adoption Number
     ("----- ---","The model runs on our servers. Build starts in May."),
 ]
 
+PROOF = """In a survey of 210 clinic managers, 64% said they would switch.
+Five customers have pre-paid for the first year.
+Three design partners signed contracts in November.
+We ran a fake-door test: 11% of visitors clicked Buy.
+It is the most requested feature in our support queue, with 340 votes.
+Sales lost 14 deals last quarter because we did not have this.
+18 of 25 interviewees already pay for a rival tool.
+We put up a landing page and 420 people joined the waiting list.
+Two banks have signed a letter of intent.
+Churned customers named this as their main reason for leaving (31%).
+Beta users came back 4 days a week.
+We spoke to 15 riders and 11 offered to pay on the spot.
+Demand: 1,200 people signed up in the first week.
+Our pilot with 3 hospitals renewed.
+Customers ask for this on 1 in 4 sales calls.
+Ten shops put down a $50 deposit.
+Our concierge test had 9 paying customers.
+Users hacked together their own version in spreadsheets, and 40 teams share it.
+Evidence: 12 customer interviews, 9 would buy.
+6 out of 8 testers chose it over the tool they use now.
+Of the 30 dentists we called, 21 asked when they could have it.
+Half of our trial users upgraded within a week.
+We sold 60 annual plans before writing any code.
+Four of the six hotels in the trial extended it.
+Support logged 212 tickets about this in Q3.
+Our Kickstarter raised $82,000 from 900 backers.
+45% of visitors to the test page left their email.
+A competitor has 20,000 paying users for the same job.
+Interviews: 14 finance leads, 10 had tried to build it themselves.
+We showed a prototype to 9 drivers and 7 wanted to keep it.
+Retention in the beta was 62% after eight weeks.
+27 schools applied for 5 pilot places.
+Seven clients agreed to pay AED 2,000 each for early access.
+Evidence: 31 of 50 parents said they would pay at least $5.
+Since October, 17 landlords have emailed us asking for this.
+Our waitlist has 1,340 names.
+We phoned 20 pharmacies; 13 agreed to a paid trial.
+In the January test, 9% of free users upgraded when they saw the price.
+Nine nurses described the same workaround in interviews.
+Two airports signed a contract worth AED 400,000.
+Exit survey: 38% of people who cancelled named missing exports.
+68 teams turned the beta on and 51 were still using it a month later.
+We demoed it to 11 head teachers and 8 booked a second meeting.
+Our biggest client renewed because we promised it, and 6 others asked about it.
+Students queued for 40 minutes to try the prototype.
+We interviewed 22 tenants. 16 said they would pay for faster repairs.
+In the past year 73 customers emailed support about missing exports.
+Six dealerships have paid for a six-month pilot.
+Of 40 parents surveyed, 29 would buy it at $6.
+The prototype had 310 sign-ups in four days.
+Three hospitals wrote to us asking for it.
+52% of trial users came back the next day.
+Our top 5 accounts all named it in their renewal calls.
+We sold it by hand to 7 cafes at $40 a month.
+Win/loss calls: 9 of 21 lost deals cited this gap.
+More than 2,000 people voted for it on the public roadmap.
+Eleven drivers tried it for a week and ten kept it.
+Poor expense tracking: 82% want better spending insights""".splitlines()
+NOT_PROOF = [
+    "We believe shops will love this.",
+    "Everyone we know wants this.",
+    "Customers want faster replies.",
+    "The market is worth $4 billion.",
+    "Our CEO thinks customers will pay for this.",
+    "We plan to survey 50 users after launch.",
+    "We will run a pilot with 3 hospitals in May.",
+    "There is strong demand for AI tools.",
+    "Users have asked for nothing like this.",
+    "No customers have asked for this.",
+    "We have not interviewed anyone who would pay.",
+    "Evidence: gut feel",
+    "Evidence: we think people want it.",
+    "Nobody in the survey said they would pay.",
+    "0 of 12 owners said they would pay.",
+    "Gartner says AI spending will reach $300 billion.",
+    "Competitors charge $20, so people must want it.",
+    "Obviously people will buy it.",
+    "Feedback has been positive.",
+    "After launch we ask 20 users if they want to keep it.",
+    "Users can request a refund and get a yes or no in 2 minutes.",
+    "Customers signed up for an account see a dashboard.",
+    "The survey feature lets users say what they want.",
+    "Prove demand: interview 10 owners and ask if they would pay.",
+    "Assumption: 30% of shops would buy it.",
+    "Up to 500 users can join each workspace.",
+    "We expect 40% of users to want this.",
+    "The team interviewed 3 vendors for hosting.",
+    "Users need 2 clicks to pay.",
+    "12 stakeholders reviewed this document.",
+    "Every one of our 9 managers loves the idea.",
+    "Target: 200 sign-ups in month one.",
+    "The pilot starts with 20 users in June.",
+    "Customers pay $29 a month.",
+    "The button is shown to users who signed up in the last 30 days.",
+    "The market grows 12% a year.",
+    "Two engineers asked for more time.",
+    "People will switch because it is 3 times faster.",
+    "Only 1 of 15 people wanted it.",
+    "Send a survey to 100 users and see if they want it.",
+    "The dashboard shows 10 saved reports.",
+    "Cut churn from 8% to 5% by June.",
+    "We spoke to legal and 2 issues were raised.",
+    "Every shop needs this.",
+    "We fixed 42 bugs last quarter.",
+    "Analysts put the market at 90 million people.",
+    "Interview at least 10 patients before we build.",
+    "If 30% of users click it, we keep it.",
+    "The form has 6 fields and takes 2 minutes.",
+    "Three squads will share the work.",
+    "We assume half of them would switch.",
+    "Early feedback was great.",
+    "Customers said they love our brand.",
+    "Only 2 of 40 people clicked.",
+    "Tiers: 5 users free, 20 users $49.",
+    "Users upload up to 10 files.",
+    "We are confident that customers will pay.",
+    "The team agreed on 3 milestones.",
+    "This will save each agent 2 hours a day.",
+    "60% of tickets are about delivery.",
+    "Our goal is for 500 shops to sign up.",
+    "We talked about 4 options.",
+    "Customers deserve better.",
+    "The CEO asked for this twice.",
+    "Launch to 10% of users, then 50%.",
+    "We will know it works if 7 of 10 users finish.",
+    "Research shows that people like saving time.",
+    "The price was raised to $12.",
+    "None of the 14 clinics we called wanted it.",
+    "### 5.4 Analytics\nAsk for the numbers.",
+    "- [Cite research (8 of 10 users said they would pay)]",
+]
+
 
 class WouldAnyoneWantIt(unittest.TestCase):
     def test_what_counts(self):
@@ -207,6 +339,13 @@ class WouldAnyoneWantIt(unittest.TestCase):
             said = [(i, pr.re.sub(pr.NEGATED, " ", t, flags=pr.re.I), t) for i, t in pr.facts(pr.Spec(text).lines)]
             marks = lambda letters, found: "".join(c if i else "-" for c, i in zip(letters, found))
             self.assertEqual(marks("PRTCE", pr.business(said)[1]) + " " + marks("RNT", pr.adoption(said)[1]), want, text)
+
+    def test_evidence(self):
+        proof = lambda text: any(pr.is_evidence(t) for _, t in pr.facts(pr.Spec(text).lines))
+        for text in PROOF:
+            self.assertTrue(proof(text), text)
+        for text in NOT_PROOF:
+            self.assertFalse(proof(text), text)
 
     def test_grade_is_capped_without_a_business_case(self):
         bare = pr.re.sub(r"## Business case.*?(?=## Non-goals)", "", AFTER, flags=pr.re.S)
