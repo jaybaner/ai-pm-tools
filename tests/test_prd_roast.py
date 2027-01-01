@@ -157,5 +157,62 @@ class Output(unittest.TestCase):
             self.assertTrue(card.exists())
 
 
+CASES = [  # who Pays, pRice, Today, Cost, Evidence, then Reach, adoption Number, Tactic
+    ("PR--- ---","Clinics pay us $49 a month."),
+    ("PR--- ---","We charge hospitals AED 500 per seat."),
+    ("----- ---","Who pays: TBD\nPrice: ?"),
+    ("----- ---","Who pays?\n\nPricing\n\nTimeline\nMay"),
+    ("PR--- ---","Who pays?\nClinic owners\n\nPricing\n$49 a month\n\nTimeline\nMay"),
+    ("----- ---","## Non-goals\n- Charging users $5\n- A referral programme by email"),
+    ("----- ---","We don't know who pays or how much it costs to build yet."),
+    ("----- ---","Nobody has decided the price. There is no evidence yet."),
+    ("----- ---","Users can pay invoices by card in the app. Customers see the amount due."),
+    ("----- ---","The user pays attention to the banner."),
+    ("---C- ---","It costs $60,000 to build and $400 a month to run."),
+    ("----- ---","It costs $60,000 to build."),
+    ("---C- ---","Two engineers for six weeks. Hosting is about $200 a month."),
+    ("----- ---","We interviewed 8 nurses."),
+    ("----E ---","We interviewed 8 nurses and 6 want it."),
+    ("P---- ---","Who pays: clinic owners"),
+    ("----E ---","40 clinics are on the waitlist."),
+    ("----- ---","We will interview 8 nurses."),
+    ("----E ---","7 of 10 shops said yes."),
+    ("----- ---","Evidence: none yet"),
+    ("----- ---","Is there evidence? We have not asked anyone."),
+    ("--T-- ---","Nurses currently track this in a spreadsheet."),
+    ("-R--- ---","It is included in the Pro plan."),
+    ("-R--- ---","Free for everyone."),
+    ("-R--- ---","We take a 5% commission."),
+    ("P---- ---","The tool is funded by the operations budget."),
+    ("----- R--","We announce it in the newsletter."),
+    ("----- -N-","Good looks like 30% weekly active usage."),
+    ("----- --T","New users get a product tour."),
+    ("----- RNT","GTM\nIn-app banner and email\nTarget: 40% of users try it in month one\nFree trial for 14 days"),
+    ("----- ---","## Launch plan\nTBD"),
+    ("PRTCE RNT","| Topic | Answer |\n|---|---|\n| Who pays | Clinic owner |\n| Price | $49 a month |\n| Used today | Existing tools and paper |\n| Cost to build | 3 engineers, 2 months |\n| Cost to run | $300 a month |\n| Evidence | 9 of 12 clinics asked for it |\n| Launch channel | Email |\n| Adoption | 30% of clinics |\n| Start | Free trial |"),
+    ("PRT-- ---","Who pays\tClinic owner\nPrice\t$49 a month\nAlternatives\tPaper, rival apps"),
+    ("----- ---","| Who pays | Price |\n|---|---|\n| TBD | TBD |"),
+    ("----- ---","## Problem\nOnboarding takes too long. Users drop off at KYC.\n## Solution\nAn onboarding flow."),
+    ("PR--- ---","We will sell it to banks at a price of 20,000 dirhams a year."),
+    ("-R--- ---","The fee is £3 per order."),
+    ("----- ---","Open questions\nWho pays: banks\nPrice: $4\n"),
+    ("PR--- ---","Shops would pay $29 per month."),
+    ("----- ---","The model runs on our servers. Build starts in May."),
+]
+
+
+class WouldAnyoneWantIt(unittest.TestCase):
+    def test_what_counts(self):
+        for want, text in CASES:
+            said = [(i, pr.re.sub(pr.NEGATED, " ", t, flags=pr.re.I), t) for i, t in pr.facts(pr.Spec(text).lines)]
+            marks = lambda letters, found: "".join(c if i else "-" for c, i in zip(letters, found))
+            self.assertEqual(marks("PRTCE", pr.business(said)[1]) + " " + marks("RNT", pr.adoption(said)[1]), want, text)
+
+    def test_grade_is_capped_without_a_business_case(self):
+        bare = pr.re.sub(r"## Business case.*?(?=## Non-goals)", "", AFTER, flags=pr.re.S)
+        self.assertEqual(pr.review(bare)["grade"], "C")
+        self.assertEqual(pr.review(pr.re.sub(r"- Evidence:.*\n", "", AFTER))["grade"], "B")
+
+
 if __name__ == "__main__":
     unittest.main()

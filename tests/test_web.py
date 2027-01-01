@@ -8,8 +8,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import prd_roast as pr  # noqa: E402
+from test_prd_roast import CASES  # noqa: E402
 
 PAGE = (ROOT / "docs/prd-roast/index.html").read_text(encoding="utf-8")
 SPECS = [p.read_text(encoding="utf-8") for p in sorted((ROOT / "examples/prd-roast").glob("*.md"))] + [
@@ -29,7 +30,7 @@ SPECS = [p.read_text(encoding="utf-8") for p in sorted((ROOT / "examples/prd-roa
     "1. Context\r\nChatbot answers. Fallback: a human agent.\r\n**Non-goals**\r\nRobust, seamless.",
     "Owner: PM", "Owner: TBD, Target: Q3", "**Owner:** Sam Lee (PM)", "Owner: @sam", "Owner: ?", "Owner:", "Owner: Onboarding team", "Owner: \u00c9lodie", "Owner: <b>PM</b>",
     "Eng lead: reviews the queue", "| Owner | Sam |\n|---|---|\n| Date | 5 May |", "| Risk | Owner |\n|---|---|\n| Users leave | PM |\n| Bad match | Eng lead |",
-]
+] + [text for _, text in CASES]
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
