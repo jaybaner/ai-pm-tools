@@ -5,6 +5,7 @@ Small, sharp tools for people who ship AI products. **Try them all in your brows
 | Tool | Answers | |
 | --- | --- | --- |
 | **prd-roast** | Is this spec any good? | [Try it](https://jaybaner.github.io/ai-pm-tools/prd-roast/) |
+| **backlog-funeral** | How much of your backlog is dead? | [Try it](https://jaybaner.github.io/ai-pm-tools/backlog-funeral/) |
 | **better-or-lucky** | Is the new prompt really better? | [Try it](https://jaybaner.github.io/ai-pm-tools/better-or-lucky/) |
 | **launch-gate** ([own repo](https://github.com/jaybaner/launch-gate)) | Is this AI feature ready to ship? | [Try it](https://jaybaner.github.io/launch-gate/) |
 
@@ -32,6 +33,20 @@ It checks for a real goal, a problem, a named user, non-goals, risks, an owner a
 | `--min 70` | Fails the build if the score is lower |
 
 It matches patterns, so it judges what is written down, not whether the idea is any good. It works on specs in English.
+
+## backlog-funeral
+
+**How much of your backlog is already dead? Find the bodies, then bury them.**
+
+**[Try it in your browser](https://jaybaner.github.io/ai-pm-tools/backlog-funeral/)**. Paste a Jira export, or a CSV from Linear, Azure DevOps, Asana or a spreadsheet. Your tickets stay on your computer. You can also look up any public GitHub repo.
+
+<img src="docs/backlog-funeral.png" width="520" alt="A Backlog Funeral card for a made-up shop: 64% of this backlog is dead, 9 of 14 open tickets. Headstones stand for dead tickets and flowers for living ones">
+
+- **Ready to bury:** every ticket nobody has touched in 6 months, with what killed it ("Called a quick win", "Someone important asked once"). Copy one Jira search and close them in bulk. You can change 6 months to 3 or 12.
+- **Look before you bury:** old tickets about security, refunds, privacy and the like, anything still marked high, and anything in progress. These never go in the bulk list.
+- **A card to share:** numbers only, never your ticket titles.
+
+It goes by dates and words, so it can be wrong, and it can't tell whether a quiet ticket still matters. You decide what gets closed. [Here is a sample export](examples/backlog-funeral/sample.csv).
 
 ## better-or-lucky
 
