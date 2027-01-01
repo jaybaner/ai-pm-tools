@@ -1,0 +1,15 @@
+Issue key,Summary,Status,Priority,Assignee,Created,Updated
+SHOP-12,Dark mode,To Do,Medium,,2023-05-22,2023-10-09
+SHOP-31,Quick win: remember my filters,To Do,Medium,Sam Lee,2024-03-27,2024-06-05
+SHOP-47,Add AI to search,To Do,Medium,,2025-01-31,2025-03-17
+SHOP-58,Redesign the basket page,In Progress,Medium,Priya N,2025-04-01,2025-11-17
+SHOP-66,Investigate slow reports,To Do,Low,,2025-05-21,2025-05-21
+SHOP-71,CEO wants a map of all customers,To Do,High,Sam Lee,2025-06-20,2025-07-02
+SHOP-83,Refund fails when the card has expired,To Do,Medium,,2025-10-28,2025-11-25
+SHOP-90,Export the basket to PDF,To Do,Medium,,2025-11-27,2025-12-07
+SHOP-97,Misc,To Do,Low,Ben Cole,2025-12-17,2025-12-17
+SHOP-104,Export basket to a PDF file,To Do,Medium,Ben Cole,2026-09-03,2026-11-27
+SHOP-112,Show delivery date before payment,In Progress,High,Priya N,2026-11-02,2026-12-30
+SHOP-118,Gift notes get cut off at 80 letters,To Do,Medium,Sam Lee,2026-11-21,2026-12-20
+SHOP-119,Basket forgets items after login,To Do,Medium,Ben Cole,2026-11-29,2026-12-23
+SHOP-121,Let people pick a delivery slot,To Do,Medium,Priya N,2026-12-12,2026-12-26
